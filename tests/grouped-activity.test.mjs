@@ -50,16 +50,16 @@ function sampleChildren() {
 	];
 }
 
-test("a run of thinking and tool calls renders as one label and at most three tool lines", () => {
+test("a run of thinking and tool calls renders as one label and its last three tool calls", () => {
 	start();
 	const lines = render(transcript(sampleChildren()));
 	const runStart = lines.indexOf(" Thinking...");
 	assert.deepEqual(lines.slice(runStart, runStart + 5), [
 		" Thinking...",
-		"  • Bash(ls)",
-		"  • Bash(git status)",
-		"  • Bash(npm test)",
 		"    (+ 2 more)",
+		"  • Bash(npm test)",
+		"  • Bash(cat a)",
+		"  • Bash(cat b)",
 	]);
 	// The reply ends the run and keeps its normal rendering.
 	assert.ok(lines.includes(" Fixed."));
@@ -81,14 +81,14 @@ test("Ctrl+O restores the normal transcript without expanding tool output", () =
 test("clicking a tool line shows its full output and clicking again hides it", () => {
 	start();
 	const container = transcript(sampleChildren());
-	const row = render(container).indexOf("  • Bash(ls)");
+	const row = render(container).indexOf("  • Bash(cat a)");
 	assert.ok(click(container, row));
 	const expanded = render(container);
 	assert.ok(expanded.some((line) => line.includes("second line")));
 
-	const heading = expanded.findIndex((line) => line.includes("Bash(ls)"));
+	const heading = expanded.findIndex((line) => line.includes("Bash(cat a)"));
 	assert.ok(click(container, heading));
-	assert.ok(render(container).includes("  • Bash(ls)"));
+	assert.ok(render(container).includes("  • Bash(cat a)"));
 	assert.ok(!render(container).some((line) => line.includes("second line")));
 });
 
@@ -97,8 +97,8 @@ test("clicking the more line shows every tool call in the run", () => {
 	const container = transcript(sampleChildren());
 	assert.ok(click(container, render(container).indexOf("    (+ 2 more)")));
 	const lines = render(container);
-	assert.ok(lines.includes("  • Bash(cat a)"));
-	assert.ok(lines.includes("  • Bash(cat b)"));
+	assert.ok(lines.includes("  • Bash(ls)"));
+	assert.ok(lines.includes("  • Bash(git status)"));
 	assert.ok(!lines.some((line) => line.includes("more)")));
 });
 

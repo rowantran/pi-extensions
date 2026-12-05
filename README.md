@@ -43,14 +43,15 @@ output is collapsed, each run of thinking and tool calls shows as:
 
 ```text
 Thinking...
+    (+ 5 more)
   • Bash(git status)
   • Read(~/src/app.ts)
   • Bash(npm test)
-    (+ 5 more)
 ```
 
 All thinking in the run becomes one `Thinking...` line. Each tool call is one
-line, and only the first three show.
+line, and only the last three show, so the newest calls stay in view while the
+agent works.
 
 - Ctrl+T shows the thinking text. The thinking and the tool calls then appear in
   their original order, and the tool calls stay one line each.

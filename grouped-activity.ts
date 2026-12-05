@@ -13,8 +13,8 @@ import { assistantBackgroundActive } from "./assistant-background.ts";
  * Group an agent's work between replies into one compact block.
  *
  * While tool output is collapsed (Ctrl+O off), each run of assistant turns that have no reply text
- * renders as one `Thinking...` line followed by one line per tool call. Only the first
- * MAX_TOOL_LINES calls show; a `(+ N more)` line stands for the rest. Ctrl+T shows the thinking
+ * renders as one `Thinking...` line followed by one line per tool call. Only the last
+ * MAX_TOOL_LINES calls show; a `(+ N more)` line above them stands for the earlier calls. Ctrl+T shows the thinking
  * text in its original order between the tool calls. Ctrl+O restores Pi's normal transcript.
  *
  * Ctrl+O no longer shows the full tool output. Click a tool call to show or hide its full output.
@@ -188,15 +188,19 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		return text.trim() ? { text, reveal } : undefined;
 	}
 
-	/** Give each tool in a segment one line, up to MAX_TOOL_LINES, then one `(+ N more)` line. */
+	/**
+	 * Give the last MAX_TOOL_LINES tools in a segment one line each, so the newest calls stay in view
+	 * while the agent works. One `(+ N more)` line above them stands for the earlier calls.
+	 */
 	function assignTools(tools: ToolExecutionComponent[], run: object, label?: ThinkingLabel): void {
 		const visible = tools.filter((tool) => !asTool(tool).hideComponent);
-		const showAll = runsShowingAllTools.has(run) || visible.length <= MAX_TOOL_LINES;
+		const hiddenCount = runsShowingAllTools.has(run) ? 0 : Math.max(0, visible.length - MAX_TOOL_LINES);
 		visible.forEach((tool, index) => {
-			const role: Role = showAll || index < MAX_TOOL_LINES
+			// The first hidden tool draws the `(+ N more)` line in its place.
+			const role: Role = index >= hiddenCount
 				? { kind: "tool", run }
-				: index === MAX_TOOL_LINES
-					? { kind: "more", hiddenCount: visible.length - MAX_TOOL_LINES, run }
+				: index === 0
+					? { kind: "more", hiddenCount, run }
 					: { kind: "hidden", run };
 			if (index === 0 && label) role.label = label;
 			roles.set(tool, role);
