@@ -23,8 +23,8 @@ The machine-local Isara provider is intentionally excluded from this repository.
 
 `codemode-compact.ts` registers Pi's `codemode` tool with the same compact tree
 as the other tools. Each nested tool call is one row, drawn like a direct call
-(`Read(...)`, `Bash(...)`), followed by the script's outcome. Ctrl+O adds the
-error details and the full output; alt+o adds the original script. The heading
+(`Read(...)`, `Bash(...)`), followed by the script's outcome. Clicking the call
+adds the error details and the full output; alt+o adds the original script. The heading
 uses the script's first `// comment` line, and a prompt guideline asks the model
 to write one.
 
@@ -35,6 +35,35 @@ built-in in `~/.pi/agent/settings.json`:
 ```json
 { "extensions": ["-builtin:codemode"] }
 ```
+
+## Grouped activity
+
+`grouped-activity.ts` makes the work between two replies short. While tool
+output is collapsed, each run of thinking and tool calls shows as:
+
+```text
+Thinking...
+    (+ 5 more)
+  • Bash(git status)
+  • Read(~/src/app.ts)
+  • Bash(npm test)
+```
+
+All thinking in the run becomes one `Thinking...` line. Each tool call is one
+line, and only the last three show, so the newest calls stay in view while the
+agent works.
+
+- Ctrl+T shows the thinking text. The thinking and the tool calls then appear in
+  their original order, and the tool calls stay one line each.
+- Ctrl+O shows Pi's normal transcript, with the usual short tool results. It no
+  longer shows the full tool output.
+- Click a tool call to show or hide its full output. This is now the only way
+  to see the full output. Clicks need fullscreen mode, which is Pi's default.
+- Click `Thinking...` to show the thinking of that run. Click `(+ N more)` to
+  show all tool calls of that run.
+
+A reply with text ends a run and shows normally. The extension must load after
+`assistant-background.ts`; Pi loads this package's files in alphabetical order.
 
 ## Pseudocode skill and model switcher
 
