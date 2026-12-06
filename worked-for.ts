@@ -5,7 +5,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import {
 	formatDuration,
-	runningSeconds,
 	runTimerState,
 	WORKED_FOR_ENTRY as ENTRY_TYPE,
 	type WorkedForData,
@@ -100,38 +99,12 @@ export default async function workedFor(pi: ExtensionAPI): Promise<void> {
 		);
 	});
 
-	let ticker: ReturnType<typeof setInterval> | undefined;
-
-	const stopTicker = () => {
-		if (ticker === undefined) return;
-		clearInterval(ticker);
-		ticker = undefined;
-	};
-
-	pi.on("agent_start", (_event, ctx) => {
-		const run = runTimerState();
-		run.startedAt ??= performance.now();
-		if (!ctx.hasUI || ticker !== undefined) return;
-
-		// grouped-activity.ts shows the same time at the bottom of the run's work block.
-		const updateWorkingMessage = () => {
-			const elapsedSeconds = runningSeconds();
-			if (elapsedSeconds === undefined) return;
-			ctx.ui.setWorkingMessage(
-				ctx.ui.theme.fg(
-					"dim",
-					`Working... (${formatDuration(elapsedSeconds)})`,
-				),
-			);
-		};
-
-		updateWorkingMessage();
-		ticker = setInterval(updateWorkingMessage, 1000);
+	// grouped-activity.ts shows the time of the running run in its work block.
+	pi.on("agent_start", () => {
+		runTimerState().startedAt ??= performance.now();
 	});
 
-	pi.on("agent_settled", (_event, ctx) => {
-		stopTicker();
-		if (ctx.hasUI) ctx.ui.setWorkingMessage();
+	pi.on("agent_settled", () => {
 		const run = runTimerState();
 		if (run.startedAt === undefined) return;
 
@@ -144,7 +117,6 @@ export default async function workedFor(pi: ExtensionAPI): Promise<void> {
 	});
 
 	pi.on("session_shutdown", () => {
-		stopTicker();
 		runTimerState().startedAt = undefined;
 	});
 

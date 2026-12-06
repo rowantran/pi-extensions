@@ -325,6 +325,11 @@ function nextPrompt(text) {
 	return [new Spacer(1), user(text)];
 }
 
+/** The live footer: Pi's spinner, then the time. */
+function live(seconds) {
+	return new RegExp(`^ [⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Working for ${seconds}s$`);
+}
+
 function startRun(secondsAgo) {
 	runTimerState().startedAt = performance.now() - secondsAgo * 1000;
 }
@@ -383,18 +388,21 @@ test("a running run shows a live time on its work block, then above its reply", 
 	startRun(12);
 	const children = [...sampleChildren().slice(0, -1)];
 	let lines = render(transcript(children));
-	assert.equal(lines[lines.indexOf("  • Bash(cat b)") + 1], " Working for 12s");
+	assert.match(lines[lines.indexOf("  • Bash(cat b)") + 1], live(12));
 
 	lines = render(transcript([...children, reply("Fixed.")]));
-	assert.ok(lines.indexOf(" Working for 12s") < lines.indexOf(" Fixed."));
-	assert.equal(lines[lines.indexOf(" Working for 12s") - 1], "  • Bash(cat b)");
+	const footer = lines.findIndex((line) => live(12).test(line));
+	assert.ok(footer < lines.indexOf(" Fixed."));
+	assert.equal(lines[footer - 1], "  • Bash(cat b)");
 });
 
 test("a run that has only a prompt so far shows its time below the prompt", () => {
 	start();
 	startRun(0);
 	const lines = render(transcript([...sampleChildren(), workedFor(55), ...nextPrompt("again")]));
-	assert.deepEqual(lines.slice(-3), ["", " Working for 0s", ""]);
+	assert.equal(lines.at(-1), "");
+	assert.match(lines.at(-2), live(0));
+	assert.equal(lines.at(-3), "");
 	assert.equal(lines.filter((line) => line.includes("Worked for 55s")).length, 1, "finished runs keep their time");
 });
 
@@ -410,4 +418,35 @@ test("clicks skip the time and still reach the components below it", () => {
 	// The reply below a footer-only block still gets clicks on its own rows.
 	assert.ok(click(container, lines.lastIndexOf(" Thinking...")));
 	assert.ok(render(container).includes(" greet"));
+});
+
+test("the spinner moves with the clock", async () => {
+	start();
+	startRun(5);
+	const container = transcript([user("go"), thinkingTurn("hmm"), bash("ls")]);
+	const frame = () => render(container).find((line) => live(5).test(line)).slice(1, 2);
+	const first = frame();
+	await new Promise((resolve) => setTimeout(resolve, 100));
+	assert.notEqual(frame(), first);
+});
+
+test("Pi's working row stays hidden, and the transcript redraws while the agent works", async () => {
+	const session = start();
+	assert.deepEqual(session.calls.workingVisible, [false]);
+	assert.equal(session.calls.widgets.size, 1);
+	assert.deepEqual(session.calls.widgetLines(60), []);
+
+	session.emit("agent_start");
+	const before = session.calls.renders;
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	assert.ok(session.calls.renders > before);
+	session.emit("agent_settled");
+	const after = session.calls.renders;
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	assert.equal(session.calls.renders, after);
+
+	session.shutdown();
+	sessions.splice(sessions.indexOf(session), 1);
+	assert.deepEqual(session.calls.workingVisible, [false, true]);
+	assert.equal(session.calls.widgets.size, 0);
 });

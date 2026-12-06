@@ -30,13 +30,18 @@ import { isWorkTurn } from "./transcript/turns.ts";
  * Clicking the thinking part of a block switches only that block. Ctrl+O and clicks on a tool call
  * show full tool output as usual. In a collapsed block, only the shown calls can expand.
  *
- * The last work block of each run ends with how long the run took: `Working for 12s` while the
- * agent works, then `Worked for 55s` from the entry that worked-for.ts appends when the run settles.
- * That entry draws nothing itself. A run without a work block gets a block with only that line,
- * above its last reply, so every run shows its time in the same place.
+ * The last work block of each run ends with how long the run took: a spinner and `Working for 12s`
+ * while the agent works, then `Worked for 55s` from the entry that worked-for.ts appends when the run
+ * settles. That entry draws nothing itself. A run without a work block gets a block with only that
+ * line, above its last reply, so every run shows its time in the same place. This line replaces
+ * Pi's working row next to the editor, which stays hidden.
  */
 export const MAX_TOOL_LINES = 3;
 const DASH = "╌";
+// Pi's spinner frames and speed, so the spinner looks the same as the working row it replaces.
+const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
+const SPINNER_INTERVAL_MS = 80;
+const TICK_WIDGET = "grouped-activity-tick";
 
 function plural(count: number, noun: string): string {
 	return `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -51,7 +56,7 @@ interface Block {
 	collapsed: boolean;
 	/** Header text, such as `5 earlier tool calls · 3 thinking blocks`. Blocks with nothing to hide have none. */
 	header?: string;
-	/** Run time, such as `Worked for 55s`, below the block's last component. */
+	/** Styled run time, such as `Worked for 55s`, below the block's last component. */
 	footer?: string;
 	outputPad: number;
 }
@@ -351,11 +356,16 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		children.forEach((child, index) => {
 			const seconds = workedForSeconds((child as { entry?: unknown }).entry);
 			if (seconds === undefined) return;
-			place(start, index, `Worked for ${formatDuration(seconds)}`, child as object);
+			place(start, index, theme!.fg("dim", `Worked for ${formatDuration(seconds)}`), child as object);
 			start = index + 1;
 		});
 		const running = runningSeconds();
-		if (running !== undefined) place(start, children.length, `Working for ${formatDuration(running)}`, container);
+		if (running !== undefined) {
+			// The frame comes from the clock, so every redraw shows the current one.
+			const frame = SPINNER_FRAMES[Math.floor(performance.now() / SPINNER_INTERVAL_MS) % SPINNER_FRAMES.length]!;
+			const text = `${theme!.fg("accent", frame)} ${theme!.fg("dim", `Working for ${formatDuration(running)}`)}`;
+			place(start, children.length, text, container);
+		}
 		if (inserts.length === 0) return children;
 
 		const order: unknown[] = [];
@@ -369,7 +379,7 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 	}
 
 	function footerLines(block: Block, width: number): string[] {
-		return [truncateToWidth(" ".repeat(block.outputPad) + theme!.fg("dim", block.footer!), width, "")];
+		return [truncateToWidth(" ".repeat(block.outputPad) + block.footer!, width, "")];
 	}
 
 	/** `▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌…`, filled with dashes to the full width. */
@@ -535,15 +545,46 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		patches = [];
 	}
 
+	// Redraws the transcript while the agent works, so the spinner and the time keep moving. Pi's
+	// working row did this before; it is hidden now.
+	let tui: { requestRender(): void } | undefined;
+	let ticker: ReturnType<typeof setInterval> | undefined;
+	const stopTicker = () => {
+		if (ticker !== undefined) clearInterval(ticker);
+		ticker = undefined;
+	};
+
 	pi.on("session_start", (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 		theme = ctx.ui.theme;
 		if (patches.length === 0) install();
+		ctx.ui.setWorkingVisible(false);
+		// Extensions get the TUI only through factories. This widget draws nothing below the editor,
+		// which adds no lines there.
+		ctx.ui.setWidget(TICK_WIDGET, (value) => {
+			tui = value;
+			return { render: () => [], invalidate() {} };
+		}, { placement: "belowEditor" });
 	});
 
-	pi.on("session_shutdown", () => {
+	pi.on("agent_start", () => {
+		if (patches.length === 0 || ticker !== undefined) return;
+		ticker = setInterval(() => tui?.requestRender(), SPINNER_INTERVAL_MS);
+	});
+
+	pi.on("agent_settled", () => {
+		stopTicker();
+	});
+
+	pi.on("session_shutdown", (_event, ctx) => {
+		stopTicker();
 		if (patches.length === 0) return;
 		uninstall();
 		theme = undefined;
+		tui = undefined;
+		if (ctx?.mode === "tui") {
+			ctx.ui.setWidget(TICK_WIDGET, undefined, { placement: "belowEditor" });
+			ctx.ui.setWorkingVisible(true);
+		}
 	});
 }
