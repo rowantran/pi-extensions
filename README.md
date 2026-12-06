@@ -48,22 +48,22 @@ assistant message with text for you.
 - Ctrl+T, Pi's thinking toggle, collapses or expands every work block:
 
   ```text
-  Thinking...
-
-      (+ 5 more)
+  ▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌╌╌╌╌╌╌╌╌╌╌╌
     • Bash(git status)
     • Read(~/src/app.ts)
     • Bash(npm test)
   ```
 
-  Collapsed (the default), a block is one padded `Thinking...` line, then the
-  last three tool calls on one line each, so the newest calls stay in view while
-  the agent works. Expanded, a block shows the thinking text and the usual short
-  tool results in their original order. Replies show or hide their thinking with
-  the same key.
-- Click the thinking of a work block, or `(+ N more)`, to collapse or expand
-  only that block. Click the thinking of a reply to show or hide only that
-  reply's thinking.
+  Collapsed (the default), a block is a header line that counts what is hidden,
+  then the last three tool calls on one line each, so the newest calls stay in
+  view while the agent works. Expanded, the header shows `▾` and the total
+  counts, and the block shows the thinking text and the usual short tool
+  results in their original order. A block with no thinking and at most three
+  tool calls has no header. Each block has one blank line above and below it.
+  Replies show or hide their thinking with the same key.
+- Click a block's header, or the thinking of an expanded block, to collapse or
+  expand only that block. Click the thinking of a reply to show or hide only
+  that reply's thinking.
 - Ctrl+O, or a click on a tool call, shows the full output as usual. In a
   collapsed block, only the three calls that show can expand.
 

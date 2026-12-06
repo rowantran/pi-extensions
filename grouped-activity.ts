@@ -4,7 +4,7 @@ import {
 	type Theme,
 	ToolExecutionComponent,
 } from "@earendil-works/pi-coding-agent";
-import { truncateToWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { scriptTitle } from "./codemode/render.ts";
 import { branch, callHeading, type CompactStatus, renderRows, toolHeading } from "./compact-tools.ts";
 import { isWorkTurn } from "./transcript/turns.ts";
@@ -15,8 +15,13 @@ import { isWorkTurn } from "./transcript/turns.ts";
  * A work block is a run of work turns (assistant messages with thinking and tool calls but no reply
  * text) and their tool calls. Ctrl+T, which hides Pi's thinking, switches every work block:
  *
- * - Collapsed (thinking hidden): one padded `Thinking...` line, then `(+ N more)` and the last
- *   MAX_TOOL_LINES tool calls, one line each.
+ * - Collapsed (thinking hidden): a header line that counts what is hidden, then the last
+ *   MAX_TOOL_LINES tool calls, one line each:
+ *     ▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌╌╌╌╌╌
+ *       • Bash(npm test)
+ *   An expanded block keeps the header, with `▾` and the total counts.
+ *
+ * Each block has one blank line above and below it, and none between its own lines.
  * - Expanded (thinking shown): the thinking text and the tool calls in their original order, with
  *   the usual short tool results.
  *
@@ -24,6 +29,11 @@ import { isWorkTurn } from "./transcript/turns.ts";
  * show full tool output as usual. In a collapsed block, only the shown calls can expand.
  */
 export const MAX_TOOL_LINES = 3;
+const DASH = "╌";
+
+function plural(count: number, noun: string): string {
+	return `${count} ${noun}${count === 1 ? "" : "s"}`;
+}
 
 type MouseEvent = { type: string; button: string; y: number; height: number };
 type MouseResult = { handled?: boolean } | undefined;
@@ -32,27 +42,26 @@ interface Block {
 	/** The block's first component, which identifies it across frames. */
 	key: object;
 	collapsed: boolean;
-	label?: string;
+	/** Header text, such as `5 earlier tool calls · 3 thinking blocks`. Blocks with nothing to hide have none. */
+	header?: string;
 	outputPad: number;
 }
 
 /** How the transcript draws one component of a work block. */
 interface Role {
 	block: Block;
-	/** Draw the block's padded `Thinking...` line above this component. */
-	label: boolean;
+	/** Draw the block's header line above this component. */
+	header: boolean;
 	/**
-	 * `none`: nothing. `line`: the tool call on one line. `more`: the `(+ N more)` line.
+	 * `none`: nothing. `line`: the tool call on one line.
 	 * `thinking`: the message's own lines, then a blank line. `native`: the component's own lines.
 	 */
-	body: "none" | "line" | "more" | "thinking" | "native";
-	hiddenCount?: number;
+	body: "none" | "line" | "thinking" | "native";
 }
 
 interface AssistantInternals {
 	lastMessage?: { content: any[]; stopReason?: string };
 	hideThinkingBlock: boolean;
-	hiddenThinkingLabel: string;
 	outputPad: number;
 	isStreaming: boolean;
 	thinkingVisibilityOverrides: Map<number, boolean>;
@@ -153,9 +162,10 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 	const headingCache = new WeakMap<object, { args: unknown; stamp: string; heading: string }>();
 	const lineCache = new WeakMap<object, { key: string; lines: string[] }>();
 	const composeCache = new WeakMap<object, { key: string; body: readonly string[]; lines: readonly string[] }>();
-	const spaced = new WeakSet<object>();
-	// Separate cache keys for the blank line above a block, so it does not evict the role's own cache.
-	const spacerKeys = new WeakMap<object, object>();
+	// Components that carry the blank line above their block.
+	const paddedAbove = new WeakSet<object>();
+	// Separate cache keys for block padding, so it does not evict the role's own cache.
+	const paddingKeys = new WeakMap<object, object>();
 	let themeStamp = "";
 
 	function heading(component: ToolExecutionComponent): string {
@@ -190,43 +200,40 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 
 	function assignBlock(members: (AssistantMessageComponent | ToolExecutionComponent)[], thinkingHidden: boolean): void {
 		const key = members[0]!;
-		const thinker = members.find(
-			(member): member is AssistantMessageComponent =>
-				member instanceof AssistantMessageComponent && thinkingRunCount(member) > 0,
-		);
-		const labelText = thinker ? asAssistant(thinker).hiddenThinkingLabel : "";
-		const block: Block = {
-			key,
-			collapsed: blockOverrides.get(key) ?? thinkingHidden,
-			label: labelText.trim() ? labelText : undefined,
-			outputPad: thinker ? asAssistant(thinker).outputPad : 1,
-		};
-
-		if (!block.collapsed) {
-			for (const member of members) {
-				if (member instanceof AssistantMessageComponent) {
-					const runs = thinkingRunCount(member);
-					if (runs > 0) showThinking(member, runs);
-					roles.set(member, { block, label: false, body: runs > 0 ? "thinking" : "native" });
-				} else {
-					roles.set(member, { block, label: false, body: "native" });
-				}
-			}
-			return;
-		}
-
-		// Show the last MAX_TOOL_LINES calls so the newest stay in view while the agent works. The first
-		// hidden call draws the `(+ N more)` line in its place.
+		const firstMessage = members.find((member) => member instanceof AssistantMessageComponent);
 		const tools = members.filter(
 			(member): member is ToolExecutionComponent =>
 				member instanceof ToolExecutionComponent && !asTool(member).hideComponent,
 		);
+		const thinkingBlocks = members.reduce(
+			(count, member) => count + (member instanceof AssistantMessageComponent ? thinkingRunCount(member) : 0),
+			0,
+		);
+		// Show the last MAX_TOOL_LINES calls so the newest stay in view while the agent works.
 		const hiddenCount = Math.max(0, tools.length - MAX_TOOL_LINES);
+		const collapsed = blockOverrides.get(key) ?? thinkingHidden;
+		const toolCount = collapsed ? hiddenCount : tools.length;
+		const counts = [
+			toolCount > 0 ? plural(toolCount, collapsed ? "earlier tool call" : "tool call") : "",
+			thinkingBlocks > 0 ? plural(thinkingBlocks, "thinking block") : "",
+		].filter(Boolean);
+		const block: Block = {
+			key,
+			collapsed,
+			header: hiddenCount > 0 || thinkingBlocks > 0 ? counts.join(" · ") : undefined,
+			outputPad: firstMessage ? asAssistant(firstMessage as AssistantMessageComponent).outputPad : 1,
+		};
+
 		for (const member of members) {
-			const label = member === key && block.label !== undefined;
+			const header = member === key && block.header !== undefined;
+			if (!collapsed) {
+				const runs = member instanceof AssistantMessageComponent ? thinkingRunCount(member) : 0;
+				if (runs > 0) showThinking(member as AssistantMessageComponent, runs);
+				roles.set(member, { block, header, body: runs > 0 ? "thinking" : "native" });
+				continue;
+			}
 			const index = member instanceof ToolExecutionComponent ? tools.indexOf(member) : -1;
-			const body = index < 0 ? "none" : index >= hiddenCount ? "line" : index === 0 ? "more" : "none";
-			roles.set(member, { block, label, body, hiddenCount });
+			roles.set(member, { block, header, body: index >= hiddenCount ? "line" : "none" });
 		}
 	}
 
@@ -259,13 +266,22 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		flush();
 	}
 
-	function labelLines(block: Block, width: number): string[] {
-		const text = " ".repeat(block.outputPad) + theme!.italic(theme!.fg("thinkingText", block.label!));
-		return ["", truncateToWidth(text, width, "…"), ""];
+	/** `▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌…`, filled with dashes to the full width. */
+	function headerLines(block: Block, width: number): string[] {
+		const arrow = block.collapsed ? "▸" : "▾";
+		const lead = `${" ".repeat(block.outputPad)}${arrow} ${DASH.repeat(2)} `;
+		// Keep at least a space and two dashes after the text; cut the text on narrow terminals.
+		const room = Math.max(1, width - visibleWidth(lead) - 3);
+		const text = truncateToWidth(block.header!, room, "…");
+		const fill = Math.max(0, width - visibleWidth(lead) - visibleWidth(text) - 1);
+		const line = " ".repeat(block.outputPad) + theme!.fg("muted", arrow) + " " +
+			theme!.fg("dim", DASH.repeat(2)) + " " + theme!.fg("muted", theme!.italic(text)) + " " +
+			theme!.fg("dim", DASH.repeat(fill));
+		return [truncateToWidth(line, width, "")];
 	}
 
 	function renderRole(child: AssistantMessageComponent | ToolExecutionComponent, role: Role, width: number) {
-		const prefix = role.label ? labelLines(role.block, width) : [];
+		const prefix = role.header ? headerLines(role.block, width) : [];
 		const key = `${width}|${themeStamp}|${role.body}|${prefix.join("\n")}`;
 		const tool = child instanceof ToolExecutionComponent ? asTool(child) : undefined;
 
@@ -278,10 +294,6 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			const text = heading(child as ToolExecutionComponent);
 			body = cachedLines(child, `${width}|${status}|${text}`, () =>
 				renderRows([{ prefix: branch(theme!, "• ", status), content: text, truncate: true }], width));
-		} else if (role.body === "more") {
-			const count = role.hiddenCount;
-			body = cachedLines(child, `${width}|${themeStamp}|more|${count}`, () =>
-				renderRows([{ prefix: "  ", content: theme!.fg("muted", `(+ ${count} more)`), truncate: true }], width));
 		}
 		return compose(child, key, prefix, body, []);
 	}
@@ -292,23 +304,55 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 	}
 
 	function handleRoleMouse(child: object, role: Role, event: MouseEvent): MouseResult {
-		const top = (spaced.has(child) ? 1 : 0) + (role.label ? 3 : 0);
+		const top = (paddedAbove.has(child) ? 1 : 0) + (role.header ? 1 : 0);
 		const local = { ...event, y: event.y - top, height: event.height - top };
 		if (event.y < top) {
-			// The padded `Thinking...` line switches the block.
-			return role.label && event.y >= top - 3 && isLeftClick(event) ? toggleBlock(role.block) : undefined;
+			// The header and the blank line above it switch the block.
+			return role.header && isLeftClick(event) ? toggleBlock(role.block) : undefined;
 		}
 		const tool = child instanceof ToolExecutionComponent ? child : undefined;
 		if (tool && (role.body === "native" || (role.body === "line" && asTool(tool).expanded))) {
 			return tool.handleMouse(local as never);
 		}
 		if (!isLeftClick(event)) return undefined;
+		// One-line bodies end at their line; the blank line below the block does nothing.
+		if (role.body === "line" && local.y > 0) return undefined;
 		if (tool && role.body === "line") {
 			tool.setExpanded(true);
 			return { handled: true };
 		}
-		if (role.body === "more" || role.body === "thinking") return toggleBlock(role.block);
+		if (role.body === "thinking") return toggleBlock(role.block);
 		return undefined;
+	}
+
+	/**
+	 * Give each work block one blank line above and below, unless its lines already start or end
+	 * with one. The block owns this padding, so its parts (header, tool calls) sit next to each other.
+	 */
+	function padBlocks(children: readonly object[], parts: (readonly string[])[]): void {
+		const first = new Map<object, number>();
+		const last = new Map<object, number>();
+		children.forEach((child, index) => {
+			paddedAbove.delete(child);
+			const role = roles.get(child);
+			if (!role || parts[index]!.length === 0) return;
+			if (!first.has(role.block.key)) first.set(role.block.key, index);
+			last.set(role.block.key, index);
+		});
+		for (const [block, start] of first) {
+			const end = last.get(block)!;
+			for (const index of new Set([start, end])) {
+				const child = children[index]!;
+				const part = parts[index]!;
+				const above = index === start && hasText(part[0]);
+				const below = index === end && hasText(part[part.length - 1]);
+				if (!above && !below) continue;
+				let key = paddingKeys.get(child);
+				if (!key) paddingKeys.set(child, (key = {}));
+				parts[index] = compose(key, `${above}|${below}`, above ? [""] : [], part, below ? [""] : []);
+				if (above) paddedAbove.add(child);
+			}
+		}
 	}
 
 	function install(): void {
@@ -329,26 +373,11 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			if (!isTranscript(this)) return original.call(this, width);
 			const children = this.children as any[];
 			layout(children);
-			const parts: (readonly string[])[] = [];
-			let lastLine: string | undefined;
-			let previousBlock: object | undefined;
-			for (const child of children) {
+			const parts = children.map((child): readonly string[] => {
 				const role = roles.get(child);
-				let part: readonly string[] = role ? renderRole(child, role, width) : child.render(width);
-				// Separate a block from text right above it. Pi's own blocks bring their own blank lines.
-				spaced.delete(child);
-				if (role && role.block.key !== previousBlock && hasText(lastLine) && hasText(part[0])) {
-					let spacerKey = spacerKeys.get(child);
-					if (!spacerKey) spacerKeys.set(child, (spacerKey = {}));
-					part = compose(spacerKey, "", [""], part, []);
-					spaced.add(child);
-				}
-				parts.push(part);
-				if (part.length > 0) {
-					lastLine = part[part.length - 1];
-					previousBlock = role?.block.key;
-				}
-			}
+				return role ? renderRole(child, role, width) : child.render(width);
+			});
+			padBlocks(children, parts);
 			const previous = this.childLines;
 			if (
 				previous?.width === width && previous.children.length === children.length &&

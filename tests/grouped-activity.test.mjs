@@ -69,33 +69,63 @@ function twoBlocks() {
 	];
 }
 
+/** The header line at the given width: `▸ ╌╌ <counts> ╌╌…`, filled with dashes. */
+function header(counts, width = 60, arrow = "▸") {
+	const lead = ` ${arrow} ╌╌ ${counts} `;
+	return lead + "╌".repeat(width - lead.length);
+}
+
+function headerRow(lines) {
+	return lines.findIndex((line) => /^ [▸▾] ╌╌ /.test(line));
+}
+
 function toggleThinking(children, hidden) {
 	for (const child of children) child.setHideThinkingBlock?.(hidden);
 }
 
-test("a collapsed block is a padded label, then the last three tool calls", () => {
+test("a collapsed block is a header and the last three tool calls, padded as one block", () => {
 	start();
 	const lines = render(transcript(sampleChildren()));
-	const start_ = lines.indexOf(" Thinking...") - 1;
-	assert.deepEqual(lines.slice(start_, start_ + 7), [
+	const start_ = headerRow(lines) - 1;
+	assert.deepEqual(lines.slice(start_, start_ + 6), [
 		"",
-		" Thinking...",
-		"",
-		"    (+ 2 more)",
+		header("2 earlier tool calls · 3 thinking blocks"),
 		"  • Bash(npm test)",
 		"  • Bash(cat a)",
 		"  • Bash(cat b)",
+		"",
 	]);
 	// The reply ends the block and keeps its normal rendering, with its own hidden thinking.
 	assert.ok(lines.includes(" Fixed."));
-	assert.equal(lines.filter((line) => line === " Thinking...").length, 2);
+	assert.equal(lines.filter((line) => line === " Thinking...").length, 1);
+});
+
+test("the header counts only what is hidden, and an expanded block shows the totals", () => {
+	start();
+	const children = sampleChildren();
+	const container = transcript(children);
+	toggleThinking(children, false);
+	const lines = render(container);
+	assert.equal(lines[headerRow(lines)], header("5 tool calls · 3 thinking blocks", 60, "▾"));
+
+	const few = [user("go"), thinkingTurn("one"), bash("ls")];
+	assert.equal(render(transcript(few))[headerRow(render(transcript(few)))], header("1 thinking block"));
+});
+
+test("a narrow terminal cuts the header text and keeps the dashes", () => {
+	start();
+	const lines = render(transcript(sampleChildren()), 30);
+	const line = lines[headerRow(lines)];
+	assert.equal(line.length, 30);
+	assert.match(line, /…/);
+	assert.match(line, / ╌╌$/);
 });
 
 test("work blocks use the default background and replies keep the message background", () => {
 	start({ background: true });
 	const raw = transcript(sampleChildren()).render(60);
-	const blockLabel = raw.findIndex((line) => line.includes("Thinking..."));
-	assert.ok(!raw[blockLabel].includes(background));
+	const blockHeader = raw.findIndex((line) => line.includes("earlier tool calls"));
+	assert.ok(!raw[blockHeader].includes(background));
 	const replyLabel = raw.findLastIndex((line) => line.includes("Thinking..."));
 	assert.ok(raw[replyLabel].includes(background));
 	assert.ok(raw.find((line) => line.includes("Fixed.")).includes(background));
@@ -126,7 +156,7 @@ test("Ctrl+O shows full output for the shown calls of a collapsed block only", (
 	const container = transcript(children);
 	for (const child of children) child.setExpanded?.(true);
 	const lines = render(container);
-	assert.ok(lines.includes("    (+ 2 more)"));
+	assert.ok(lines.includes(header("2 earlier tool calls · 3 thinking blocks")));
 	assert.ok(lines.some((line) => line.includes("cat a output")));
 	assert.ok(lines.some((line) => line.includes("1 passed")));
 	assert.ok(!lines.some((line) => line.includes("Bash(ls)")));
@@ -159,13 +189,11 @@ test("clicking a three-line tool call shows its full output", () => {
 	assert.ok(render(container).some((line) => line.includes("second line")));
 });
 
-for (const [name, target] of [["label", " Thinking..."], ["blank line above the label", ""]]) {
+for (const [name, offset] of [["header", 0], ["blank line above the header", -1]]) {
 	test(`clicking the ${name} expands only that block`, () => {
 		start();
 		const container = transcript(twoBlocks());
-		const lines = render(container);
-		const row = target ? lines.indexOf(target) : lines.indexOf(" Thinking...") - 1;
-		assert.ok(click(container, row));
+		assert.ok(click(container, headerRow(render(container)) + offset));
 		const after = render(container);
 		assert.ok(after.includes(" first thought"));
 		assert.ok(!after.includes(" second thought"));
@@ -173,13 +201,15 @@ for (const [name, target] of [["label", " Thinking..."], ["blank line above the 
 	});
 }
 
-test("clicking the more line expands the block", () => {
+test("clicking the header of an expanded block collapses it", () => {
 	start();
-	const container = transcript(sampleChildren());
-	assert.ok(click(container, render(container).indexOf("    (+ 2 more)")));
+	const children = sampleChildren();
+	const container = transcript(children);
+	toggleThinking(children, false);
+	assert.ok(click(container, headerRow(render(container))));
 	const lines = render(container);
-	assert.ok(lines.includes(" look around"));
-	assert.ok(lines.includes("  ┌─ Bash(ls)"));
+	assert.ok(lines.includes(header("2 earlier tool calls · 3 thinking blocks")));
+	assert.ok(!lines.includes(" look around"));
 });
 
 test("clicking expanded thinking collapses only that block, and Ctrl+T resets clicks", () => {
@@ -211,25 +241,35 @@ test("clicking a reply's thinking shows it for that reply only", () => {
 	assert.ok(!after.includes(" first thought"));
 });
 
-test("a block right below text gets no extra blank line, and clicks still line up", () => {
+test("clicks line up with the block padding", () => {
 	start();
 	const container = transcript([new Text("notice", 1, 0), thinkingTurn("hmm"), bash("ls")]);
-	assert.deepEqual(render(container), [" notice", "", " Thinking...", "", "  • Bash(ls)"]);
-	assert.ok(click(container, 4));
+	assert.deepEqual(render(container), [" notice", "", header("1 thinking block"), "  • Bash(ls)", ""]);
+	assert.equal(click(container, 4), undefined, "the blank line below the block does nothing");
+	assert.ok(click(container, 3));
 	assert.ok(render(container).some((line) => line.includes("second line")));
 });
 
-test("a block without thinking lists its tool calls under a blank line", () => {
+test("an expanded block ending in a tool call gets a blank line below", () => {
+	start();
+	const children = [new Text("notice", 1, 0), thinkingTurn("hmm"), bash("ls"), new Text("after", 1, 0)];
+	toggleThinking(children, false);
+	const lines = render(transcript(children));
+	assert.equal(lines[lines.indexOf(" after") - 1], "");
+	assert.equal(lines[lines.indexOf(" hmm") + 1], "");
+});
+
+test("a block with a single tool call has a blank line above and below", () => {
 	start();
 	const container = transcript([
 		new Text("notice", 1, 0),
 		assistant([{ type: "toolCall", id: "a", name: "bash", arguments: {} }]),
 		bash("ls"),
 	]);
-	assert.deepEqual(render(container), [" notice", "", "  • Bash(ls)"]);
+	assert.deepEqual(render(container), [" notice", "", "  • Bash(ls)", ""]);
 });
 
-test("a block that starts with a tool call puts the label above it", () => {
+test("a block that starts with a tool call puts the header above it", () => {
 	start();
 	const lines = render(transcript([
 		reply("Checking."),
@@ -237,8 +277,8 @@ test("a block that starts with a tool call puts the label above it", () => {
 		thinkingTurn("next"),
 		bash("pwd"),
 	]));
-	const label = lines.lastIndexOf(" Thinking...");
-	assert.deepEqual(lines.slice(label, label + 4), [" Thinking...", "", "  • Bash(ls)", "  • Bash(pwd)"]);
+	const row = headerRow(lines);
+	assert.deepEqual(lines.slice(row - 1, row + 4), ["", header("1 thinking block"), "  • Bash(ls)", "  • Bash(pwd)", ""]);
 });
 
 test("shutdown restores every patched method", () => {
