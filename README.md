@@ -68,9 +68,10 @@ assistant message with text for you.
   collapsed block, only the three calls that show can expand.
 
 - The last work block of each run ends with how long the run took, from
-  `worked-for.ts`: `Working for 12s` while the agent works, then
-  `Worked for 55s` when the run ends. A run with no thinking or tool calls
-  before its reply gets a block with only this line, above the reply.
+  `worked-for.ts`: a spinner and `Working for 12s` while the agent works,
+  then `Worked for 55s` when the run ends. A run with no thinking or tool
+  calls before its reply gets a block with only this line, above the reply.
+  This line replaces Pi's working row next to the editor, which is hidden.
 
 Clicks need fullscreen mode, which is Pi's default.
 

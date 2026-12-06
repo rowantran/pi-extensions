@@ -37,12 +37,24 @@ export function createSession({ background = false } = {}) {
 	});
 	if (background) assistantBackground(fakePi(handlers));
 	groupedActivity(fakePi(handlers));
+	const calls = {
+		workingVisible: [],
+		widgets: new Map(),
+		renders: 0,
+		widgetLines: (width) => [...calls.widgets.values()].flatMap((widget) => widget.render(width)),
+	};
+	const fakeTui = { requestRender: () => calls.renders++ };
 	const ctx = {
 		mode: "tui",
 		hasUI: true,
 		ui: {
 			theme,
 			getToolsExpanded: () => state.toolsExpanded,
+			setWorkingVisible: (visible) => calls.workingVisible.push(visible),
+			setWidget: (key, factory) => {
+				if (factory) calls.widgets.set(key, factory(fakeTui, theme));
+				else calls.widgets.delete(key);
+			},
 		},
 	};
 	const emit = (name) => {
@@ -50,6 +62,8 @@ export function createSession({ background = false } = {}) {
 	};
 	return {
 		state,
+		calls,
+		emit,
 		start: () => emit("session_start"),
 		shutdown: () => emit("session_shutdown"),
 	};
