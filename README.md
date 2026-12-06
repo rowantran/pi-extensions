@@ -38,32 +38,36 @@ built-in in `~/.pi/agent/settings.json`:
 
 ## Grouped activity
 
-`grouped-activity.ts` makes the work between two replies short. While tool
-output is collapsed, each run of thinking and tool calls shows as:
+`grouped-activity.ts` separates replies from the work between them. A work
+block is the thinking and tool calls between two replies. A reply is an
+assistant message with text for you.
 
-```text
-Thinking...
-    (+ 5 more)
-  • Bash(git status)
-  • Read(~/src/app.ts)
-  • Bash(npm test)
-```
+- Replies keep the message background (from `assistant-background.ts`),
+  including their own thinking. Work blocks use the default background, so their
+  thinking reads as part of the tool calls.
+- Ctrl+T, Pi's thinking toggle, collapses or expands every work block:
 
-All thinking in the run becomes one `Thinking...` line. Each tool call is one
-line, and only the last three show, so the newest calls stay in view while the
-agent works.
+  ```text
+  Thinking...
 
-- Ctrl+T shows the thinking text. The thinking and the tool calls then appear in
-  their original order, and the tool calls stay one line each.
-- Ctrl+O shows Pi's normal transcript, with the usual short tool results. It no
-  longer shows the full tool output.
-- Click a tool call to show or hide its full output. This is now the only way
-  to see the full output. Clicks need fullscreen mode, which is Pi's default.
-- Click `Thinking...` to show the thinking of that run. Click `(+ N more)` to
-  show all tool calls of that run.
+      (+ 5 more)
+    • Bash(git status)
+    • Read(~/src/app.ts)
+    • Bash(npm test)
+  ```
 
-A reply with text ends a run and shows normally. The extension must load after
-`assistant-background.ts`; Pi loads this package's files in alphabetical order.
+  Collapsed (the default), a block is one padded `Thinking...` line, then the
+  last three tool calls on one line each, so the newest calls stay in view while
+  the agent works. Expanded, a block shows the thinking text and the usual short
+  tool results in their original order. Replies show or hide their thinking with
+  the same key.
+- Click the thinking of a work block, or `(+ N more)`, to collapse or expand
+  only that block. Click the thinking of a reply to show or hide only that
+  reply's thinking.
+- Ctrl+O, or a click on a tool call, shows the full output as usual. In a
+  collapsed block, only the three calls that show can expand.
+
+Clicks need fullscreen mode, which is Pi's default.
 
 ## Pseudocode skill and model switcher
 

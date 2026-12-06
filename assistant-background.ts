@@ -5,16 +5,7 @@ import {
 	ToolExecutionComponent,
 } from "@earendil-works/pi-coding-agent";
 import { visibleWidth } from "@earendil-works/pi-tui";
-
-type BackgroundGlobal = typeof globalThis & { __piExtensionsAssistantBackground?: boolean };
-
-/**
- * True while this extension draws the assistant background. A global, not module state, because Pi
- * can evaluate this file once per extension that imports it.
- */
-export function assistantBackgroundActive(): boolean {
-	return (globalThis as BackgroundGlobal).__piExtensionsAssistantBackground === true;
-}
+import { type AssistantMessageLike, isWorkTurn } from "./transcript/turns.ts";
 
 type MouseEvent = { y: number; height: number };
 
@@ -32,7 +23,10 @@ export default function assistantBackground(pi: ExtensionAPI): void {
 		width: number,
 	): string[] {
 		const lines = originalAssistantRender.call(this, width);
-		if (!activeTheme || lines.length === 0) {
+		// Work turns (thinking and tool calls, no reply text) stay on the default background with their
+		// tool calls, so the message color marks only replies.
+		const message = (this as unknown as { lastMessage?: AssistantMessageLike }).lastMessage;
+		if (!activeTheme || lines.length === 0 || isWorkTurn(message)) {
 			return lines;
 		}
 
@@ -77,7 +71,6 @@ export default function assistantBackground(pi: ExtensionAPI): void {
 		AssistantMessageComponent.prototype.render = renderWithAgentBackground;
 		ToolExecutionComponent.prototype.render = renderToolWithoutLeadingSpacer;
 		ToolExecutionComponent.prototype.handleMouse = handleToolMouseWithoutLeadingSpacer as never;
-		(globalThis as BackgroundGlobal).__piExtensionsAssistantBackground = true;
 		installed = true;
 	});
 
@@ -93,7 +86,6 @@ export default function assistantBackground(pi: ExtensionAPI): void {
 		if (ToolExecutionComponent.prototype.handleMouse === (handleToolMouseWithoutLeadingSpacer as never)) {
 			ToolExecutionComponent.prototype.handleMouse = originalToolHandleMouse;
 		}
-		(globalThis as BackgroundGlobal).__piExtensionsAssistantBackground = false;
 		installed = false;
 	});
 }
