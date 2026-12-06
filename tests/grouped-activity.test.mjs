@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
 import { AssistantMessageComponent, ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import { Spacer, Text } from "@earendil-works/pi-tui";
 import {
 	assistant,
 	bash,
@@ -12,6 +12,11 @@ import {
 	transcript,
 	user,
 } from "./grouped-activity-harness.mjs";
+
+const { CustomEntryComponent } = await import(new URL(
+	"./modes/interactive/components/custom-entry.js", import.meta.resolve("@earendil-works/pi-coding-agent"),
+));
+const { runTimerState } = await import("../transcript/run-timer.ts");
 
 const containerPrototype = Object.getPrototypeOf(AssistantMessageComponent.prototype);
 const originals = {
@@ -34,6 +39,7 @@ function start(options) {
 
 afterEach(() => {
 	for (const session of sessions.splice(0).reverse()) session.shutdown();
+	runTimerState().startedAt = undefined;
 });
 
 function reply(text, thought = "done") {
@@ -305,3 +311,103 @@ for (const reason of ["new", "resume", "reload"]) {
 		assert.deepEqual(transcript(sampleChildren()).render(40), expected);
 	});
 }
+
+/** The entry worked-for.ts appends when a run settles, with its own standalone rendering. */
+function workedFor(seconds) {
+	return new CustomEntryComponent(
+		{ type: "custom", customType: "worked-for", data: { elapsedSeconds: seconds } },
+		() => new Text(`Worked for ${seconds}s`, 1, 0),
+	);
+}
+
+/** Pi puts a blank line before each user message after the first. */
+function nextPrompt(text) {
+	return [new Spacer(1), user(text)];
+}
+
+function startRun(secondsAgo) {
+	runTimerState().startedAt = performance.now() - secondsAgo * 1000;
+}
+
+test("a finished run shows its time at the bottom of its last work block", () => {
+	start();
+	const lines = render(transcript([...sampleChildren(), workedFor(55), ...nextPrompt("thanks")]));
+	const row = headerRow(lines);
+	assert.deepEqual(lines.slice(row, row + 6), [
+		header("2 earlier tool calls · 3 thinking blocks"),
+		"  • Bash(npm test)",
+		"  • Bash(cat a)",
+		"  • Bash(cat b)",
+		" Worked for 55s",
+		"",
+	]);
+	assert.equal(lines.filter((line) => line.includes("Worked for")).length, 1, "the entry draws nothing itself");
+	// One blank line between the reply and the next prompt.
+	assert.deepEqual(lines.slice(lines.indexOf(" Fixed."), lines.indexOf(" thanks")), [" Fixed.", "", ""]);
+});
+
+test("an expanded block shows the time below its last tool call", () => {
+	start();
+	const children = [...sampleChildren(), workedFor(55)];
+	toggleThinking(children, false);
+	const lines = render(transcript(children));
+	const footer = lines.indexOf(" Worked for 55s");
+	assert.ok(footer > lines.findIndex((line) => line.includes("Bash(cat b)")));
+	assert.equal(lines[footer + 1], "");
+	assert.ok(footer < lines.indexOf(" Fixed."));
+});
+
+test("a run with several work blocks shows its time on the last one only", () => {
+	start();
+	const lines = render(transcript([...twoBlocks(), workedFor(70)]));
+	assert.deepEqual(lines.filter((line) => line.includes("Worked for")), [" Worked for 1m 10s"]);
+	const footer = lines.indexOf(" Worked for 1m 10s");
+	assert.equal(lines[footer - 1], "  • Bash(pwd)");
+	assert.ok(footer > lines.indexOf(" Halfway."));
+});
+
+test("a run without a work block gets a block with only its time, above the reply", () => {
+	start();
+	const lines = render(transcript([
+		...sampleChildren(), workedFor(55), ...nextPrompt("thanks"), reply("You're welcome."), workedFor(3),
+	]));
+	const footer = lines.indexOf(" Worked for 3s");
+	assert.deepEqual(lines.slice(footer - 1, footer + 2), ["", " Worked for 3s", ""]);
+	assert.ok(footer > lines.indexOf(" thanks"));
+	assert.ok(footer < lines.indexOf(" You're welcome."));
+	assert.equal(lines.filter((line) => line.includes("Worked for 55s")).length, 1);
+});
+
+test("a running run shows a live time on its work block, then above its reply", () => {
+	start();
+	startRun(12);
+	const children = [...sampleChildren().slice(0, -1)];
+	let lines = render(transcript(children));
+	assert.equal(lines[lines.indexOf("  • Bash(cat b)") + 1], " Working for 12s");
+
+	lines = render(transcript([...children, reply("Fixed.")]));
+	assert.ok(lines.indexOf(" Working for 12s") < lines.indexOf(" Fixed."));
+	assert.equal(lines[lines.indexOf(" Working for 12s") - 1], "  • Bash(cat b)");
+});
+
+test("a run that has only a prompt so far shows its time below the prompt", () => {
+	start();
+	startRun(0);
+	const lines = render(transcript([...sampleChildren(), workedFor(55), ...nextPrompt("again")]));
+	assert.deepEqual(lines.slice(-3), ["", " Working for 0s", ""]);
+	assert.equal(lines.filter((line) => line.includes("Worked for 55s")).length, 1, "finished runs keep their time");
+});
+
+test("clicks skip the time and still reach the components below it", () => {
+	start();
+	const container = transcript([...twoBlocks(), workedFor(5), ...nextPrompt("hi"), reply("Hello.", "greet"), workedFor(2)]);
+	let lines = render(container);
+	assert.equal(click(container, lines.indexOf(" Worked for 5s")), undefined);
+	assert.equal(click(container, lines.indexOf(" Worked for 2s")), undefined);
+	assert.ok(click(container, lines.indexOf("  • Bash(pwd)")));
+	lines = render(container);
+	assert.ok(lines.some((line) => line.includes("pwd output")));
+	// The reply below a footer-only block still gets clicks on its own rows.
+	assert.ok(click(container, lines.lastIndexOf(" Thinking...")));
+	assert.ok(render(container).includes(" greet"));
+});

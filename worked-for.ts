@@ -3,14 +3,16 @@ import { Text } from "@earendil-works/pi-tui";
 import { existsSync, realpathSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import {
+	formatDuration,
+	runningSeconds,
+	runTimerState,
+	WORKED_FOR_ENTRY as ENTRY_TYPE,
+	type WorkedForData,
+} from "./transcript/run-timer.ts";
 
-const ENTRY_TYPE = "worked-for";
 const LEGACY_WORKED_FOR_CONTENT = "workedFor";
 const NO_TOP_SPACER_PATCH = Symbol.for("worked-for.no-top-spacer");
-
-type WorkedForData = {
-	elapsedSeconds: number;
-};
 
 type CustomEntryInstance = {
 	entry: { customType: string };
@@ -20,16 +22,6 @@ type CustomEntryInstance = {
 type CustomEntryPrototype = {
 	render(width: number): string[];
 };
-
-function formatDuration(totalSeconds: number): string {
-	const hours = Math.floor(totalSeconds / 3600);
-	const minutes = Math.floor((totalSeconds % 3600) / 60);
-	const seconds = totalSeconds % 60;
-
-	if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
-	if (minutes > 0) return `${minutes}m ${seconds}s`;
-	return `${seconds}s`;
-}
 
 function isLegacyWorkedForContent(content: unknown): boolean {
 	return (
@@ -99,8 +91,6 @@ async function resolveCustomEntryComponentPath(): Promise<string> {
 export default async function workedFor(pi: ExtensionAPI): Promise<void> {
 	await removeWorkedForTopSpacer();
 
-	let startedAt: number | undefined;
-
 	pi.registerEntryRenderer(ENTRY_TYPE, (entry, _options, theme) => {
 		const data = entry.data as WorkedForData;
 		return new Text(
@@ -119,15 +109,14 @@ export default async function workedFor(pi: ExtensionAPI): Promise<void> {
 	};
 
 	pi.on("agent_start", (_event, ctx) => {
-		startedAt ??= performance.now();
+		const run = runTimerState();
+		run.startedAt ??= performance.now();
 		if (!ctx.hasUI || ticker !== undefined) return;
 
+		// grouped-activity.ts shows the same time at the bottom of the run's work block.
 		const updateWorkingMessage = () => {
-			if (startedAt === undefined) return;
-			const elapsedSeconds = Math.max(
-				0,
-				Math.floor((performance.now() - startedAt) / 1000),
-			);
+			const elapsedSeconds = runningSeconds();
+			if (elapsedSeconds === undefined) return;
 			ctx.ui.setWorkingMessage(
 				ctx.ui.theme.fg(
 					"dim",
@@ -143,18 +132,20 @@ export default async function workedFor(pi: ExtensionAPI): Promise<void> {
 	pi.on("agent_settled", (_event, ctx) => {
 		stopTicker();
 		if (ctx.hasUI) ctx.ui.setWorkingMessage();
-		if (startedAt === undefined) return;
+		const run = runTimerState();
+		if (run.startedAt === undefined) return;
 
 		const elapsedSeconds = Math.max(
 			0,
-			Math.round((performance.now() - startedAt) / 1000),
+			Math.round((performance.now() - run.startedAt) / 1000),
 		);
-		startedAt = undefined;
+		run.startedAt = undefined;
 		pi.appendEntry(ENTRY_TYPE, { elapsedSeconds } satisfies WorkedForData);
 	});
 
 	pi.on("session_shutdown", () => {
 		stopTicker();
+		runTimerState().startedAt = undefined;
 	});
 
 	// Hide and filter timing content created by the previous implementation.
