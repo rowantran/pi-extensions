@@ -49,16 +49,16 @@ assistant message with text for you.
 
   ```text
   Thinking...
-
       (+ 5 more)
     • Bash(git status)
     • Read(~/src/app.ts)
     • Bash(npm test)
   ```
 
-  Collapsed (the default), a block is one padded `Thinking...` line, then the
-  last three tool calls on one line each, so the newest calls stay in view while
-  the agent works. Expanded, a block shows the thinking text and the usual short
+  Collapsed (the default), a block is one `Thinking...` line, then the last
+  three tool calls on one line each, so the newest calls stay in view while the
+  agent works. Each block has one blank line above and below it, also when it is
+  a single tool call after a reply. Expanded, a block shows the thinking text and the usual short
   tool results in their original order. Replies show or hide their thinking with
   the same key.
 - Click the thinking of a work block, or `(+ N more)`, to collapse or expand

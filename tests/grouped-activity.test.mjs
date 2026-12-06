@@ -73,18 +73,18 @@ function toggleThinking(children, hidden) {
 	for (const child of children) child.setHideThinkingBlock?.(hidden);
 }
 
-test("a collapsed block is a padded label, then the last three tool calls", () => {
+test("a collapsed block is the label and the last three tool calls, padded as one block", () => {
 	start();
 	const lines = render(transcript(sampleChildren()));
 	const start_ = lines.indexOf(" Thinking...") - 1;
 	assert.deepEqual(lines.slice(start_, start_ + 7), [
 		"",
 		" Thinking...",
-		"",
 		"    (+ 2 more)",
 		"  • Bash(npm test)",
 		"  • Bash(cat a)",
 		"  • Bash(cat b)",
+		"",
 	]);
 	// The reply ends the block and keeps its normal rendering, with its own hidden thinking.
 	assert.ok(lines.includes(" Fixed."));
@@ -211,22 +211,32 @@ test("clicking a reply's thinking shows it for that reply only", () => {
 	assert.ok(!after.includes(" first thought"));
 });
 
-test("a block right below text gets no extra blank line, and clicks still line up", () => {
+test("clicks line up with the block padding", () => {
 	start();
 	const container = transcript([new Text("notice", 1, 0), thinkingTurn("hmm"), bash("ls")]);
-	assert.deepEqual(render(container), [" notice", "", " Thinking...", "", "  • Bash(ls)"]);
-	assert.ok(click(container, 4));
+	assert.deepEqual(render(container), [" notice", "", " Thinking...", "  • Bash(ls)", ""]);
+	assert.equal(click(container, 4), undefined, "the blank line below the block does nothing");
+	assert.ok(click(container, 3));
 	assert.ok(render(container).some((line) => line.includes("second line")));
 });
 
-test("a block without thinking lists its tool calls under a blank line", () => {
+test("an expanded block ending in a tool call gets a blank line below", () => {
+	start();
+	const children = [new Text("notice", 1, 0), thinkingTurn("hmm"), bash("ls"), new Text("after", 1, 0)];
+	toggleThinking(children, false);
+	const lines = render(transcript(children));
+	assert.equal(lines[lines.indexOf(" after") - 1], "");
+	assert.equal(lines[lines.indexOf(" hmm") + 1], "");
+});
+
+test("a block with a single tool call has a blank line above and below", () => {
 	start();
 	const container = transcript([
 		new Text("notice", 1, 0),
 		assistant([{ type: "toolCall", id: "a", name: "bash", arguments: {} }]),
 		bash("ls"),
 	]);
-	assert.deepEqual(render(container), [" notice", "", "  • Bash(ls)"]);
+	assert.deepEqual(render(container), [" notice", "", "  • Bash(ls)", ""]);
 });
 
 test("a block that starts with a tool call puts the label above it", () => {
@@ -238,7 +248,7 @@ test("a block that starts with a tool call puts the label above it", () => {
 		bash("pwd"),
 	]));
 	const label = lines.lastIndexOf(" Thinking...");
-	assert.deepEqual(lines.slice(label, label + 4), [" Thinking...", "", "  • Bash(ls)", "  • Bash(pwd)"]);
+	assert.deepEqual(lines.slice(label - 1, label + 4), ["", " Thinking...", "  • Bash(ls)", "  • Bash(pwd)", ""]);
 });
 
 test("shutdown restores every patched method", () => {

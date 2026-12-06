@@ -15,8 +15,10 @@ import { isWorkTurn } from "./transcript/turns.ts";
  * A work block is a run of work turns (assistant messages with thinking and tool calls but no reply
  * text) and their tool calls. Ctrl+T, which hides Pi's thinking, switches every work block:
  *
- * - Collapsed (thinking hidden): one padded `Thinking...` line, then `(+ N more)` and the last
+ * - Collapsed (thinking hidden): one `Thinking...` line, then `(+ N more)` and the last
  *   MAX_TOOL_LINES tool calls, one line each.
+ *
+ * Each block has one blank line above and below it, and none between its own lines.
  * - Expanded (thinking shown): the thinking text and the tool calls in their original order, with
  *   the usual short tool results.
  *
@@ -39,7 +41,7 @@ interface Block {
 /** How the transcript draws one component of a work block. */
 interface Role {
 	block: Block;
-	/** Draw the block's padded `Thinking...` line above this component. */
+	/** Draw the block's `Thinking...` line above this component. */
 	label: boolean;
 	/**
 	 * `none`: nothing. `line`: the tool call on one line. `more`: the `(+ N more)` line.
@@ -153,9 +155,10 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 	const headingCache = new WeakMap<object, { args: unknown; stamp: string; heading: string }>();
 	const lineCache = new WeakMap<object, { key: string; lines: string[] }>();
 	const composeCache = new WeakMap<object, { key: string; body: readonly string[]; lines: readonly string[] }>();
-	const spaced = new WeakSet<object>();
-	// Separate cache keys for the blank line above a block, so it does not evict the role's own cache.
-	const spacerKeys = new WeakMap<object, object>();
+	// Components that carry the blank line above their block.
+	const paddedAbove = new WeakSet<object>();
+	// Separate cache keys for block padding, so it does not evict the role's own cache.
+	const paddingKeys = new WeakMap<object, object>();
 	let themeStamp = "";
 
 	function heading(component: ToolExecutionComponent): string {
@@ -261,7 +264,7 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 
 	function labelLines(block: Block, width: number): string[] {
 		const text = " ".repeat(block.outputPad) + theme!.italic(theme!.fg("thinkingText", block.label!));
-		return ["", truncateToWidth(text, width, "…"), ""];
+		return [truncateToWidth(text, width, "…")];
 	}
 
 	function renderRole(child: AssistantMessageComponent | ToolExecutionComponent, role: Role, width: number) {
@@ -292,23 +295,55 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 	}
 
 	function handleRoleMouse(child: object, role: Role, event: MouseEvent): MouseResult {
-		const top = (spaced.has(child) ? 1 : 0) + (role.label ? 3 : 0);
+		const top = (paddedAbove.has(child) ? 1 : 0) + (role.label ? 1 : 0);
 		const local = { ...event, y: event.y - top, height: event.height - top };
 		if (event.y < top) {
-			// The padded `Thinking...` line switches the block.
-			return role.label && event.y >= top - 3 && isLeftClick(event) ? toggleBlock(role.block) : undefined;
+			// The `Thinking...` line and the blank line above it switch the block.
+			return role.label && isLeftClick(event) ? toggleBlock(role.block) : undefined;
 		}
 		const tool = child instanceof ToolExecutionComponent ? child : undefined;
 		if (tool && (role.body === "native" || (role.body === "line" && asTool(tool).expanded))) {
 			return tool.handleMouse(local as never);
 		}
 		if (!isLeftClick(event)) return undefined;
+		// One-line bodies end at their line; the blank line below the block does nothing.
+		if ((role.body === "line" || role.body === "more") && local.y > 0) return undefined;
 		if (tool && role.body === "line") {
 			tool.setExpanded(true);
 			return { handled: true };
 		}
 		if (role.body === "more" || role.body === "thinking") return toggleBlock(role.block);
 		return undefined;
+	}
+
+	/**
+	 * Give each work block one blank line above and below, unless its lines already start or end
+	 * with one. The block owns this padding, so its parts (label, tool calls) sit next to each other.
+	 */
+	function padBlocks(children: readonly object[], parts: (readonly string[])[]): void {
+		const first = new Map<object, number>();
+		const last = new Map<object, number>();
+		children.forEach((child, index) => {
+			paddedAbove.delete(child);
+			const role = roles.get(child);
+			if (!role || parts[index]!.length === 0) return;
+			if (!first.has(role.block.key)) first.set(role.block.key, index);
+			last.set(role.block.key, index);
+		});
+		for (const [block, start] of first) {
+			const end = last.get(block)!;
+			for (const index of new Set([start, end])) {
+				const child = children[index]!;
+				const part = parts[index]!;
+				const above = index === start && hasText(part[0]);
+				const below = index === end && hasText(part[part.length - 1]);
+				if (!above && !below) continue;
+				let key = paddingKeys.get(child);
+				if (!key) paddingKeys.set(child, (key = {}));
+				parts[index] = compose(key, `${above}|${below}`, above ? [""] : [], part, below ? [""] : []);
+				if (above) paddedAbove.add(child);
+			}
+		}
 	}
 
 	function install(): void {
@@ -329,26 +364,11 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			if (!isTranscript(this)) return original.call(this, width);
 			const children = this.children as any[];
 			layout(children);
-			const parts: (readonly string[])[] = [];
-			let lastLine: string | undefined;
-			let previousBlock: object | undefined;
-			for (const child of children) {
+			const parts = children.map((child): readonly string[] => {
 				const role = roles.get(child);
-				let part: readonly string[] = role ? renderRole(child, role, width) : child.render(width);
-				// Separate a block from text right above it. Pi's own blocks bring their own blank lines.
-				spaced.delete(child);
-				if (role && role.block.key !== previousBlock && hasText(lastLine) && hasText(part[0])) {
-					let spacerKey = spacerKeys.get(child);
-					if (!spacerKey) spacerKeys.set(child, (spacerKey = {}));
-					part = compose(spacerKey, "", [""], part, []);
-					spaced.add(child);
-				}
-				parts.push(part);
-				if (part.length > 0) {
-					lastLine = part[part.length - 1];
-					previousBlock = role?.block.key;
-				}
-			}
+				return role ? renderRole(child, role, width) : child.render(width);
+			});
+			padBlocks(children, parts);
 			const previous = this.childLines;
 			if (
 				previous?.width === width && previous.children.length === children.length &&
