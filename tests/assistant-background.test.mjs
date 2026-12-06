@@ -173,3 +173,15 @@ test("shutdown does not overwrite a renderer installed later", () => {
 	assert.equal(AssistantMessageComponent.prototype.render, laterAssistant);
 	assert.equal(ToolExecutionComponent.prototype.render, laterTool);
 });
+
+test("work turns without reply text keep the default background", () => {
+	createSession().start();
+	const work = message([
+		{ type: "thinking", thinking: "checking" },
+		{ type: "toolCall", id: "a", name: "bash", arguments: {} },
+	]);
+	const lines = work.render(40);
+	assert.ok(lines.length > 0);
+	assert.ok(lines.every((line) => !line.includes(purple)));
+	assertPurple(message([{ type: "thinking", thinking: "checking" }, { type: "text", text: "Reply." }]));
+});
