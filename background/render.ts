@@ -2,7 +2,7 @@
 import type { MessageRenderer } from "@earendil-works/pi-coding-agent";
 import { Text } from "@earendil-works/pi-tui";
 
-const NOTICE_RENDER_MAX_OUTPUT_LINES = 5;
+export const NOTICE_RENDER_MAX_OUTPUT_LINES = 5;
 
 /** Keep notices compact: the first line, up to five output lines, and a hidden-line count. */
 export const renderBackgroundMessage: MessageRenderer = (message, _options, theme) => {

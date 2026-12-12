@@ -38,40 +38,39 @@ built-in in `~/.pi/agent/settings.json`:
 
 ## Grouped activity
 
-`grouped-activity.ts` separates replies from the work between them. A work
-block is the thinking and tool calls between two replies. A reply is an
-assistant message with text for you.
+`grouped-activity.ts` groups thinking, tool calls, background shell check-ins,
+and shell and agent returns into work blocks. User messages, assistant replies
+and unrelated transcript entries end a block. If Pi goes idle and a background
+result starts it again, the work stays together unless a message intervened.
 
 - Replies keep the message background (from `assistant-background.ts`),
-  including their own thinking. Work blocks use the default background, so their
-  thinking reads as part of the tool calls.
+  including their own thinking. Work blocks use the default background.
 - Ctrl+T, Pi's thinking toggle, collapses or expands every work block:
 
   ```text
-  ▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌╌╌╌╌╌╌╌╌╌╌╌
-    • Bash(git status)
-    • Read(~/src/app.ts)
-    • Bash(npm test)
+  ▸ ╌╌ 2 earlier tool calls · 1 thinking block ╌╌╌╌╌╌╌╌
+    ↳ Shell(Build project) · 57s
+    ↳ Agent(Review changes) · 32s
+    • Read(build/report.json)
+   Worked for 20s
   ```
 
-  Collapsed (the default), a block is a header line that counts what is hidden,
-  then the last three tool calls on one line each, so the newest calls stay in
-  view while the agent works. Expanded, the header shows `▾` and the total
-  counts, and the block shows the thinking text and the usual short tool
-  results in their original order. A block with no thinking and at most three
-  tool calls has no header. Each block has one blank line above and below it.
-  Replies show or hide their thinking with the same key.
-- Click a block's header, or the thinking of an expanded block, to collapse or
-  expand only that block. Click the thinking of a reply to show or hide only
-  that reply's thinking.
-- Ctrl+O, or a click on a tool call, shows the full output as usual. In a
-  collapsed block, only the three calls that show can expand.
-
-- The last work block of each run ends with how long the run took, from
-  `worked-for.ts`: a spinner and `Working for 12s` while the agent works,
-  then `Worked for 55s` when the run ends. A run with no thinking or tool
-  calls before its reply gets a block with only this line, above the reply.
-  This line replaces Pi's working row next to the editor, which is hidden.
+  Collapsed (the default), a block shows its last three activities, one line
+  each. The header counts hidden items by type and flags failed or timed-out
+  background tasks. If there's no thinking and at most three activities there's
+  no header. Expanded, the header shows totals and the block shows thinking,
+  calls and notices with short results in their original order.
+- Click a header or expanded thinking to toggle just that block. Replies
+  have their own thinking toggle. Ctrl+O or a click on a visible call or
+  notice shows its full output.
+- `worked-for.ts` records the time from when Pi starts working until it
+  settles. A spinner and `Working for 12s` appear on the last work block
+  instead of next to the editor. If there's no work block, the time appears
+  on its own above the reply. Expanded blocks show each `Worked for` marker
+  separately. Collapsed blocks add those times and any current active time,
+  excluding idle gaps. For example, 12s of work, a 45s wait, and 8s of work
+  show as `Worked for 20s`. The duration on a ↳ line is the background task's
+  own elapsed time; it isn't added to the total.
 
 Clicks need fullscreen mode, which is Pi's default.
 
@@ -292,8 +291,10 @@ footer handling. Pi-remote's blocking-dialog notifications remain separate.
 
 ### Message rendering
 
-Background notices show the first line, up to five more content lines, and a
-count of hidden lines. The full message remains available to the model.
+Outside grouped work blocks, background notices show the first line, up to
+five more content lines, and a count of hidden lines. Grouped notices use
+the same preview limit when the block is expanded. The full message remains
+available to the model.
 
 Other transcript clients can import `renderBackgroundMessage` from
 `background/render.ts` and register it for the `background` custom-message type.

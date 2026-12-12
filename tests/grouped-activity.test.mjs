@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { AssistantMessageComponent, ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
-import { Spacer, Text } from "@earendil-works/pi-tui";
+import { AssistantMessageComponent, CustomMessageComponent, ToolExecutionComponent } from "@earendil-works/pi-coding-agent";
+import { Spacer, Text, visibleWidth } from "@earendil-works/pi-tui";
 import {
 	assistant,
 	bash,
@@ -12,6 +12,8 @@ import {
 	transcript,
 	user,
 } from "./grouped-activity-harness.mjs";
+
+import { renderBackgroundMessage } from "../background/render.ts";
 
 const { CustomEntryComponent } = await import(new URL(
 	"./modes/interactive/components/custom-entry.js", import.meta.resolve("@earendil-works/pi-coding-agent"),
@@ -333,6 +335,121 @@ function live(seconds) {
 function startRun(secondsAgo) {
 	runTimerState().startedAt = performance.now() - secondsAgo * 1000;
 }
+
+function notice(kind = "shell", state = "completed", output = "test output") {
+	const id = kind + "-1";
+	const running = state === "running";
+	const exitCode = kind === "agent" || running ? undefined : state === "completed" ? 0 : 1;
+	const prefix = running ? "shell check-in:" : kind;
+	const outcome = running ? "is still running" : state + (exitCode == null ? "" : " with exit code " + exitCode);
+	return new CustomMessageComponent({
+		role: "custom", customType: "background", display: true,
+		content: `Background ${prefix} ${id} (Build (CI)) ${outcome} after 57s.\n${output}`,
+		details: { kind, id, state, exitCode, event: running ? "checkin" : "completion" },
+	}, renderBackgroundMessage);
+}
+
+test("one block spans settlements, with separate timers and notices in order when expanded", () => {
+	start();
+	const children = [user("go"), thinkingTurn("begin"), bash("ls"), bash("wait"), workedFor(12),
+		notice(), notice("agent"), bash("pwd"), reply("Done."), workedFor(8)];
+	const container = transcript(children);
+	const lines = render(container);
+	const row = headerRow(lines);
+	assert.deepEqual(lines.slice(row, row + 6), [
+		header("2 earlier tool calls · 1 thinking block"),
+		"  ↳ Shell(Build (CI)) · 57s",
+		"  ↳ Agent(Build (CI)) · 57s",
+		"  • Bash(pwd)",
+		" Worked for 20s",
+		"",
+	]);
+	assert.equal(lines.filter(line => line.includes("Worked for")).length, 1);
+	assert.ok(click(container, row));
+	const expanded = render(container, 100);
+	assert.ok(expanded.includes(header("3 tool calls · 2 background returns · 1 thinking block", 100, "▾")));
+	assert.deepEqual(expanded.filter(line => /Worked for|↳|test output/.test(line)), [
+		" Worked for 12s",
+		"  ↳ Shell(Build (CI)) · 57s · exit 0 · shell-1", "    test output",
+		"  ↳ Agent(Build (CI)) · 57s · agent-1", "    test output",
+		" Worked for 8s",
+	]);
+	assert.equal(click(container, expanded.indexOf(" Worked for 12s"), 100), undefined);
+	assert.ok(click(container, row));
+	assert.deepEqual(render(container), lines);
+});
+
+test("an idle timer stays still, then adds only the new active time on wake-up", () => {
+	start();
+	const children = [thinkingTurn("begin"), bash("wait"), workedFor(12)];
+	const container = transcript(children);
+	assert.equal(render(container).at(-2), " Worked for 12s");
+	container.addChild(notice("shell", "running"));
+	startRun(8);
+	const lines = render(container);
+	assert.match(lines.at(-2), live(20));
+	assert.match(lines.at(-3), /still running/);
+	assert.ok(!lines.some(line => line.includes("Worked for")));
+	toggleThinking(children, false);
+	const expanded = render(container);
+	assert.ok(expanded.includes(" Worked for 12s"));
+	assert.match(expanded.at(-2), live(8));
+});
+
+test("hidden failures and check-ins are counted; hidden output stays hidden even with Ctrl+O", () => {
+	start();
+	const failed = notice("agent", "failed", "details");
+	failed.setExpanded(true);
+	const container = transcript([failed, notice("shell", "running"), bash("a"), bash("b"), bash("c")]);
+	assert.equal(render(container, 100)[1], header("1 failed · 1 earlier background return · 1 earlier check-in", 100));
+	assert.ok(!render(container).some(line => line.includes("details")));
+	assert.ok(render(container, 22).every(line => visibleWidth(line) <= 22));
+	assert.ok(click(container, 1));
+	assert.ok(render(container).includes("    details"));
+});
+
+test("timeouts keep their outcome and do not inherit a successful exit status", () => {
+	start();
+	const timeout = new CustomMessageComponent({
+		role: "custom", customType: "background", display: true,
+		content: "Background shell shell-2 (Build) timed out after 1m12s and was killed.\n(no output)",
+		details: { kind: "shell", id: "shell-2", state: "timed_out", event: "completion", exitCode: null },
+	}, renderBackgroundMessage);
+	const container = transcript([timeout]);
+	assert.deepEqual(render(container), ["", "  ↳ Shell(Build) · timed out · 1m12s", ""]);
+	container.addChild(bash("a"));
+	container.addChild(bash("b"));
+	container.addChild(bash("c"));
+	assert.ok(render(container)[1].includes("1 failed · 1 earlier background return"));
+});
+
+test("return expansion supports clicks, short previews, and full output", () => {
+	start();
+	const shell = notice("shell", "failed", "a\nb\nc\nd\ne\nf");
+	const children = [thinkingTurn("waiting"), shell, workedFor(3)];
+	const container = transcript(children);
+	const lines = render(container);
+	const row = lines.findIndex(line => line.includes("↳"));
+	assert.match(lines[row], /failed · 57s · exit 1/);
+	assert.ok(click(container, row));
+	assert.ok(render(container).includes("    f"));
+	assert.ok(click(container, row + 1));
+	assert.deepEqual(render(container), lines);
+	toggleThinking(children, false);
+	assert.ok(render(container).includes("    (+ 1 line)"));
+	shell.setExpanded(true);
+	assert.ok(render(container).includes("    f"));
+});
+
+test("replies, prompts and unrelated messages split blocks even around background notices", () => {
+	start();
+	const other = new CustomMessageComponent({ customType: "other", content: "unrelated" }, () => new Text("other", 0, 0));
+	const lines = render(transcript([bash("one"), reply("Update"), workedFor(2), notice(), workedFor(3),
+		...nextPrompt("again"), notice("agent"), workedFor(4), other, bash("two"), workedFor(5)]));
+	assert.deepEqual(lines.filter(line => /Worked for|Update|again|other/.test(line)), [
+		" Worked for 2s", " Update", " Worked for 3s", " again", " Worked for 4s", "other", " Worked for 5s",
+	]);
+});
 
 test("a finished run shows its time at the bottom of its last work block", () => {
 	start();

@@ -1,5 +1,6 @@
 import {
 	AssistantMessageComponent,
+	CustomMessageComponent,
 	type ExtensionAPI,
 	type Theme,
 	ToolExecutionComponent,
@@ -8,35 +9,20 @@ import {
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 import { scriptTitle } from "./codemode/render.ts";
 import { branch, callHeading, type CompactStatus, renderRows, toolHeading } from "./compact-tools.ts";
+import { backgroundExpanded, backgroundLines, backgroundStatus, isBackground } from "./transcript/background.ts";
 import { formatDuration, runningSeconds, workedForSeconds } from "./transcript/run-timer.ts";
 import { isWorkTurn } from "./transcript/turns.ts";
 
 /**
  * Collapse the work between two replies into one block.
  *
- * A work block is a run of work turns (assistant messages with thinking and tool calls but no reply
- * text) and their tool calls. Ctrl+T, which hides Pi's thinking, switches every work block:
- *
- * - Collapsed (thinking hidden): a header line that counts what is hidden, then the last
- *   MAX_TOOL_LINES tool calls, one line each:
- *     ▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌╌╌╌╌╌
- *       • Bash(npm test)
- *   An expanded block keeps the header, with `▾` and the total counts.
- *
- * Each block has one blank line above and below it, and none between its own lines.
- * - Expanded (thinking shown): the thinking text and the tool calls in their original order, with
- *   the usual short tool results.
- *
- * Clicking the thinking part of a block switches only that block. Ctrl+O and clicks on a tool call
- * show full tool output as usual. In a collapsed block, only the shown calls can expand.
- *
- * The last work block of each run ends with how long the run took: a spinner and `Working for 12s`
- * while the agent works, then `Worked for 55s` from the entry that worked-for.ts appends when the run
- * settles. That entry draws nothing itself. A run without a work block gets a block with only that
- * line, above its last reply, so every run shows its time in the same place. This line replaces
- * Pi's working row next to the editor, which stays hidden.
+ * Tool calls, thinking and background notices share a block until a reply, user message or
+ * unrelated component intervenes. Settling ends a timer, not a block. Ctrl+T toggles between
+ * the last three activities with summed active time and the full sequence with each timer
+ * in its original place. Click a header to toggle one block, or an activity for full output.
  */
-export const MAX_TOOL_LINES = 3;
+export const MAX_ACTIVITY_LINES = 3;
+type Member = AssistantMessageComponent | ToolExecutionComponent | CustomMessageComponent;
 const DASH = "╌";
 // Pi's spinner frames and speed, so the spinner looks the same as the working row it replaces.
 const SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
@@ -56,8 +42,9 @@ interface Block {
 	collapsed: boolean;
 	/** Header text, such as `5 earlier tool calls · 3 thinking blocks`. Blocks with nothing to hide have none. */
 	header?: string;
-	/** Styled run time, such as `Worked for 55s`, below the block's last component. */
-	footer?: string;
+	/** Collapsed blocks collect all their timers on their last member. */
+	last: object;
+	seconds: number;
 	outputPad: number;
 }
 
@@ -66,10 +53,10 @@ interface Role {
 	block: Block;
 	/** Draw the block's header line above this component. */
 	header: boolean;
-	/** Draw the block's footer line below this component. */
-	footer: boolean;
+	/** One settlement, or the sum for a collapsed block. */
+	footer?: string;
 	/**
-	 * `none`: nothing. `line`: the tool call on one line.
+	 * `none`: nothing. `line`: the call or notice on one line.
 	 * `thinking`: the message's own lines, then a blank line. `native`: the component's own lines.
 	 */
 	body: "none" | "line" | "thinking" | "native";
@@ -166,7 +153,7 @@ function isTranscript(container: any): boolean {
 	// A user message alone counts, so a run shows its time before the first reply arrives.
 	return children.some((child) =>
 		child instanceof AssistantMessageComponent || child instanceof ToolExecutionComponent ||
-		child instanceof UserMessageComponent
+		child instanceof UserMessageComponent || isBackground(child)
 	);
 }
 
@@ -236,42 +223,51 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		return lines;
 	}
 
-	function assignBlock(members: (AssistantMessageComponent | ToolExecutionComponent)[], thinkingHidden: boolean): void {
+	function assignBlock(members: Member[], thinkingHidden: boolean): void {
 		const key = members[0]!;
 		const firstMessage = members.find((member) => member instanceof AssistantMessageComponent);
-		const tools = members.filter(
-			(member): member is ToolExecutionComponent =>
-				member instanceof ToolExecutionComponent && !asTool(member).hideComponent,
+		const activities = members.filter((member) =>
+			member instanceof ToolExecutionComponent ? !asTool(member).hideComponent : isBackground(member)
 		);
 		const thinkingBlocks = members.reduce(
 			(count, member) => count + (member instanceof AssistantMessageComponent ? thinkingRunCount(member) : 0),
 			0,
 		);
-		// Show the last MAX_TOOL_LINES calls so the newest stay in view while the agent works.
-		const hiddenCount = Math.max(0, tools.length - MAX_TOOL_LINES);
 		const collapsed = blockOverrides.get(key) ?? thinkingHidden;
-		const toolCount = collapsed ? hiddenCount : tools.length;
+		const hiddenCount = Math.max(0, activities.length - MAX_ACTIVITY_LINES);
+		const counted = collapsed ? activities.slice(0, hiddenCount) : activities;
+		const notices = counted.filter(isBackground);
+		const tools = counted.length - notices.length;
+		const checkins = notices.filter((notice) => backgroundStatus(notice) === "running").length;
+		const returns = notices.length - checkins;
+		const failures = notices.filter((notice) => backgroundStatus(notice) === "error").length;
+		const earlier = collapsed ? "earlier " : "";
 		const counts = [
-			toolCount > 0 ? plural(toolCount, collapsed ? "earlier tool call" : "tool call") : "",
+			failures ? theme!.fg("error", `${failures} failed`) : "",
+			tools ? plural(tools, earlier + "tool call") : "",
+			returns ? plural(returns, earlier + "background return") : "",
+			checkins ? plural(checkins, earlier + "check-in") : "",
 			thinkingBlocks > 0 ? plural(thinkingBlocks, "thinking block") : "",
 		].filter(Boolean);
 		const block: Block = {
 			key,
+			last: members.at(-1)!,
+			seconds: 0,
 			collapsed,
 			header: hiddenCount > 0 || thinkingBlocks > 0 ? counts.join(" · ") : undefined,
 			outputPad: firstMessage ? asAssistant(firstMessage as AssistantMessageComponent).outputPad : 1,
 		};
 
+		const visible = new Set<Member>(activities.slice(hiddenCount));
 		for (const member of members) {
 			const header = member === key && block.header !== undefined;
 			if (!collapsed) {
 				const runs = member instanceof AssistantMessageComponent ? thinkingRunCount(member) : 0;
 				if (runs > 0) showThinking(member as AssistantMessageComponent, runs);
-				roles.set(member, { block, header, footer: false, body: runs > 0 ? "thinking" : "native" });
+				roles.set(member, { block, header, body: runs > 0 ? "thinking" : "native" });
 				continue;
 			}
-			const index = member instanceof ToolExecutionComponent ? tools.indexOf(member) : -1;
-			roles.set(member, { block, header, footer: false, body: index >= hiddenCount ? "line" : "none" });
+			roles.set(member, { block, header, body: visible.has(member) ? "line" : "none" });
 		}
 	}
 
@@ -286,7 +282,8 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		children: readonly unknown[],
 		start: number,
 		end: number,
-		text: string,
+		seconds: number,
+		live: boolean,
 		key: object,
 		outputPad: number,
 		thinkingHidden: boolean,
@@ -304,16 +301,20 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			if (isMember(index)) target = index;
 		}
 		if (target >= 0) {
-			// Blocks end at any other component, so the found member is the last of its block.
 			const role = roles.get(children[target] as object)!;
-			role.block.footer = text;
-			role.footer = true;
+			const { block } = role;
+			if (block.collapsed) {
+				block.seconds += seconds;
+				roles.get(block.last)!.footer = timerText(block.seconds, live);
+			} else {
+				role.footer = timerText(seconds, live);
+			}
 			return undefined;
 		}
 		let component = footerOnly.get(key);
 		if (!component) footerOnly.set(key, (component = new FooterOnly()));
-		const block: Block = { key: component, collapsed: thinkingHidden, footer: text, outputPad };
-		roles.set(component, { block, header: false, footer: true, body: "none" });
+		const block: Block = { key: component, last: component, seconds, collapsed: thinkingHidden, outputPad };
+		roles.set(component, { block, header: false, footer: timerText(seconds, live), body: "none" });
 		return { index: lastReply >= 0 ? lastReply : end, component };
 	}
 
@@ -330,13 +331,14 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		if (lastThinkingHidden !== undefined && thinkingHidden !== lastThinkingHidden) blockOverrides = new WeakMap();
 		lastThinkingHidden = thinkingHidden;
 
-		let members: (AssistantMessageComponent | ToolExecutionComponent)[] = [];
+		let members: Member[] = [];
 		const flush = () => {
 			if (members.length > 0) assignBlock(members, thinkingHidden);
 			members = [];
 		};
 		for (const child of children) {
-			if (child instanceof ToolExecutionComponent) {
+			if (isWorkedFor(child)) continue; // A timer is not a conversation boundary.
+			if (child instanceof ToolExecutionComponent || isBackground(child)) {
 				members.push(child);
 			} else if (child instanceof AssistantMessageComponent && isWorkTurn(asAssistant(child).lastMessage as never)) {
 				members.push(child);
@@ -348,24 +350,19 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 
 		const outputPad = firstMessage ? asAssistant(firstMessage as AssistantMessageComponent).outputPad : 1;
 		const inserts: { index: number; component: FooterOnly }[] = [];
-		const place = (start: number, end: number, text: string, key: object) => {
-			const insert = placeFooter(children, start, end, text, key, outputPad, thinkingHidden);
+		const place = (start: number, end: number, seconds: number, key: object, live = false) => {
+			const insert = placeFooter(children, start, end, seconds, live, key, outputPad, thinkingHidden);
 			if (insert) inserts.push(insert);
 		};
 		let start = 0;
 		children.forEach((child, index) => {
 			const seconds = workedForSeconds((child as { entry?: unknown }).entry);
 			if (seconds === undefined) return;
-			place(start, index, theme!.fg("dim", `Worked for ${formatDuration(seconds)}`), child as object);
+			place(start, index, seconds, child as object);
 			start = index + 1;
 		});
 		const running = runningSeconds();
-		if (running !== undefined) {
-			// The frame comes from the clock, so every redraw shows the current one.
-			const frame = SPINNER_FRAMES[Math.floor(performance.now() / SPINNER_INTERVAL_MS) % SPINNER_FRAMES.length]!;
-			const text = `${theme!.fg("accent", frame)} ${theme!.fg("dim", `Working for ${formatDuration(running)}`)}`;
-			place(start, children.length, text, container);
-		}
+		if (running !== undefined) place(start, children.length, running, container, true);
 		if (inserts.length === 0) return children;
 
 		const order: unknown[] = [];
@@ -378,8 +375,10 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		return order;
 	}
 
-	function footerLines(block: Block, width: number): string[] {
-		return [truncateToWidth(" ".repeat(block.outputPad) + block.footer!, width, "")];
+	function timerText(seconds: number, live: boolean): string {
+		if (!live) return theme!.fg("dim", `Worked for ${formatDuration(seconds)}`);
+		const frame = SPINNER_FRAMES[Math.floor(performance.now() / SPINNER_INTERVAL_MS) % SPINNER_FRAMES.length]!;
+		return `${theme!.fg("accent", frame)} ${theme!.fg("dim", `Working for ${formatDuration(seconds)}`)}`;
 	}
 
 	/** `▸ ╌╌ 5 earlier tool calls · 3 thinking blocks ╌╌╌…`, filled with dashes to the full width. */
@@ -396,10 +395,15 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 		return [truncateToWidth(line, width, "")];
 	}
 
-	function renderRole(child: AssistantMessageComponent | ToolExecutionComponent, role: Role, width: number) {
+	function renderRole(child: Member | FooterOnly, role: Role, width: number) {
 		const prefix = role.header ? headerLines(role.block, width) : [];
-		const suffix = role.footer ? footerLines(role.block, width) : [];
+		const suffix = role.footer ? [truncateToWidth(" ".repeat(role.block.outputPad) + role.footer, width, "")] : [];
 		const key = `${width}|${themeStamp}|${role.body}|${prefix.join("\n")}|${suffix.join("\n")}`;
+		if (role.body !== "none" && isBackground(child)) {
+			const stamp = `${width}|${themeStamp}|${role.body}|${backgroundExpanded(child)}`;
+			const lines = cachedLines(child, stamp, () => backgroundLines(child, role.block.collapsed, theme!, width));
+			return compose(child, key, prefix, lines, suffix);
+		}
 		const tool = child instanceof ToolExecutionComponent ? asTool(child) : undefined;
 
 		if (role.body === "native" || role.body === "thinking" || (role.body === "line" && tool?.expanded)) {
@@ -436,6 +440,10 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			return tool.handleMouse(local as never);
 		}
 		if (!isLeftClick(event)) return undefined;
+		if (isBackground(child)) {
+			child.setExpanded(!backgroundExpanded(child));
+			return { handled: true };
+		}
 		// One-line bodies end at their line; the blank line below the block does nothing.
 		if (role.body === "line" && local.y > 0) return undefined;
 		if (tool && role.body === "line") {
@@ -512,6 +520,11 @@ export default function groupedActivity(pi: ExtensionAPI): void {
 			const lines: string[] = [];
 			for (const part of parts) for (const line of part) lines.push(line);
 			this.childLines = { width, children: [...children], parts, lines };
+			// Pi 0.99 (the locked test host) dispatches clicks on ordinary messages
+			// through mouseLayout rather than childLines. Use the same grouped heights.
+			if ("mouseLayout" in this) {
+				this.mouseLayout = { width, children: children.map((component, i) => ({ component, height: parts[i]!.length })) };
+			}
 			return lines;
 		});
 
