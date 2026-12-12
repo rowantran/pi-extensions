@@ -5,7 +5,10 @@ import {
 	ToolExecutionComponent,
 	UserMessageComponent,
 } from "@earendil-works/pi-coding-agent";
-import { Container } from "@earendil-works/pi-tui";
+
+// Use the host's Container, just like the extension. npm ci can install a separate
+// copy of pi-tui at the top level whose prototype Pi never renders through.
+const Container = Object.getPrototypeOf(AssistantMessageComponent.prototype).constructor;
 
 initTheme("dark");
 const { theme } = await import(new URL(
