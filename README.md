@@ -19,6 +19,19 @@ outside `~/.pi/agent/extensions` to prevent duplicate extension loading.
 
 The machine-local Isara provider is intentionally excluded from this repository.
 
+## Context windows
+
+`context-window.ts` sets a 400,000-token window for GPT, Claude, and Gemini
+Neon chat models across providers. It matches model IDs and Isara route names,
+not a fixed list of versions. It raises GPT's 272,000-token default and caps
+larger windows. Other smaller windows and GPT-OSS are unchanged.
+
+The policy runs at session start, on model selection, and on input after
+catalog refreshes. `pi --list-models` shows the original provider defaults
+because it does not start a session. With Pi's default 16,384-token reserve,
+automatic compaction starts above 383,616 tokens. This extension does not
+configure server-side compaction.
+
 ## Compact codemode
 
 `codemode-compact.ts` registers Pi's `codemode` tool with the same compact tree
