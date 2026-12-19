@@ -8,7 +8,7 @@ const MAX_WIDGET_ITEMS = 5;
 type ActiveTask = { kind: "shell" | "agent"; name: string; startedAt: number };
 
 /** Remove terminal commands and keep each input on one terminal line. */
-function plainLine(text: string): string {
+export function plainLine(text: string): string {
 	return stripTerminalSequences(text).replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g, " ");
 }
 
@@ -35,7 +35,7 @@ export function backgroundWidgetLines(active: readonly ActiveTask[], now = Date.
 
 // Bordered widget design adapted from hazat/pi-interactive-subagents.
 // Copyright (c) 2026 HazAT; used under the repository's MIT License.
-function borderLine(content: string, width: number, accent: (text: string) => string): string {
+export function borderLine(content: string, width: number, accent: (text: string) => string): string {
 	if (width <= 0) return "";
 	if (width === 1) return accent("│");
 
@@ -45,7 +45,7 @@ function borderLine(content: string, width: number, accent: (text: string) => st
 	return `${accent("│")}${truncated}${padding}${accent("│")}`;
 }
 
-function borderTop(title: string, info: string, width: number, accent: (text: string) => string): string {
+export function borderTop(title: string, info: string, width: number, accent: (text: string) => string): string {
 	if (width <= 0) return "";
 	if (width === 1) return accent("╭");
 
@@ -57,7 +57,7 @@ function borderTop(title: string, info: string, width: number, accent: (text: st
 	return accent(`╭${inner}${"─".repeat(Math.max(0, innerWidth - visibleWidth(inner)))}╮`);
 }
 
-function borderBottom(width: number, accent: (text: string) => string): string {
+export function borderBottom(width: number, accent: (text: string) => string): string {
 	if (width <= 0) return "";
 	if (width === 1) return accent("╰");
 	return accent(`╰${"─".repeat(width - 2)}╯`);
