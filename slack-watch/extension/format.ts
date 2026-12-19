@@ -1,5 +1,13 @@
-/** Text the slack-watch extension shows the model and the terminal. Pure functions, no Pi runtime. */
-import { OWNER_USER_ID, isOwnerMessage, type ThreadMessage, type WatchedThread, tsAfter } from "./store.ts";
+/** Who counts as the owner, and the text the extension gives the model. Pure functions, no Pi runtime. */
+import { type ThreadMessage, type WatchedThread, tsAfter } from "../shared/contract.ts";
+
+/** Rowan's Slack user ID. Only replies this user types count as the owner's. */
+export const OWNER_USER_ID = process.env.PI_SLACK_OWNER_ID || "U0AAUUHUFRQ";
+
+/** True only for a message Rowan typed: a message an app posted with Rowan's account does not count. */
+export function isOwnerMessage(message: Pick<ThreadMessage, "user" | "appId" | "botId">, owner = OWNER_USER_ID): boolean {
+	return message.user === owner && !message.appId && !message.botId;
+}
 
 export const MESSAGE_TYPE = "slack-thread-message";
 export const PROMPT_SECTION = "slack_thread_watch";

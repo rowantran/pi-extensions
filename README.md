@@ -533,12 +533,12 @@ answers with `slack_bot_send_message`.
 
 Two parts work together:
 
-- **The Slack listener** (`slack-watch/listener.ts`) is one systemd user service
+- **The Slack listener** (`slack-watch/listener/`) is one systemd user service
   per devbox. It is the only part that reads Slack. Slack pushes messages to it
   over Socket Mode, and it saves the replies in watched threads to
   `~/.local/share/pi-slack-watch/threads/`. It runs one listener because Slack
   sends each event to only one open connection of an app.
-- **The extension** (`slack-watch.ts`) gives the agent `slack_watch_thread` and
+- **The extension** (`slack-watch/extension/`) gives the agent `slack_watch_thread` and
   `slack_unwatch_thread`. It lists the session's threads in
   `~/.local/share/pi-slack-watch/watches/` and delivers each saved reply that the
   session has not seen.
@@ -574,10 +574,25 @@ owner.
 2. Store the app-level token (`xapp-...`) next to the bot token:
    `secret-tool store --label='Slack app token' service pi-slack-app-token account "$USER"`
    (macOS: `security add-generic-password -s pi-slack-app-token -a "$USER" -w`).
-3. Run `slack-watch/install-listener.sh` from the installed checkout
+3. Run `slack-watch/listener/install.sh` from the installed checkout
    (`~/.pi/agent/git/github.com/rowantran/pi-extensions`). After `pi update`,
    run `systemctl --user restart pi-slack-listener`.
 4. Invite the bot to each conversation to watch: `/invite @walle_rowanbot`.
+
+### Code layout
+
+Pi loads every top-level `*.ts` file in this package as an extension, so
+`slack-watch.ts` only re-exports the extension. The code is in `slack-watch/`:
+
+- `extension/` runs inside each Pi session: the tools, reply delivery, the owner
+  rule and prompt policy, the message card and the panel.
+- `listener/` runs on its own: `main.ts` holds the Slack connection and timers,
+  `core.ts` decides which messages to save, and `install.sh` installs the service.
+- `shared/` is all the two parts share: `contract.ts` defines the files on disk
+  and the code that reads and writes them, and `slack-api.ts` is a small Slack
+  Web API client. Both parts also read tokens with `slack-bot/token.ts`.
+
+The extension and the listener never import each other.
 
 The panel below the editor lists watched threads with links, and warns when the
 listener is not running. Read the listener's log with

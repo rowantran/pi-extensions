@@ -15,7 +15,7 @@ Description=Slack listener for Pi thread watches (slack-watch)
 After=network-online.target
 
 [Service]
-ExecStart=$node $here/listener.ts
+ExecStart=$node $here/main.ts
 Restart=always
 RestartSec=10
 

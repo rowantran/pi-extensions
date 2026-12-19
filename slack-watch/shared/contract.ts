@@ -1,7 +1,7 @@
 /**
- * Files shared by the Slack listener (one systemd service per devbox) and the
- * slack-watch extension (one per Pi session). Only the listener talks to Slack;
- * sessions read what it saved.
+ * The contract between the Slack listener (../listener, one systemd service per devbox) and the
+ * slack-watch extension (../extension, one per Pi session). They share nothing else: no process,
+ * no socket, only these files. Only the listener reads Slack; sessions read what it saved.
  *
  *   <dir>/watches/<session id>.json   threads a session watches (written by the extension)
  *   <dir>/threads/<channel>-<ts>.jsonl replies in a watched thread, one JSON line each (written by the listener)
@@ -10,9 +10,6 @@
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-
-/** Rowan's Slack user ID. Only replies this user types count as the owner's. */
-export const OWNER_USER_ID = process.env.PI_SLACK_OWNER_ID || "U0AAUUHUFRQ";
 
 export function stateDir(): string {
 	return process.env.PI_SLACK_WATCH_DIR || join(homedir(), ".local/share/pi-slack-watch");
@@ -77,29 +74,6 @@ export function slackTsNow(now = Date.now()): string {
 
 export function tsAfter(a: string, b: string): boolean {
 	return Number(a) > Number(b);
-}
-
-/**
- * Read a thread from a Slack message link
- * (https://x.slack.com/archives/C123/p1797589654133899?thread_ts=1797588750.066019&cid=C123).
- * A link to a reply names the thread through thread_ts; a link to a parent is the thread.
- */
-export function parseThreadLink(link: string): ThreadRef | undefined {
-	let url: URL;
-	try {
-		url = new URL(link.trim());
-	} catch {
-		return undefined;
-	}
-	const match = /\/archives\/([CDG][A-Z0-9]+)\/p(\d{10})(\d{6})\b/.exec(url.pathname);
-	if (!match) return undefined;
-	const threadTs = url.searchParams.get("thread_ts");
-	return { channel: match[1], threadTs: threadTs && /^\d+\.\d+$/.test(threadTs) ? threadTs : `${match[2]}.${match[3]}` };
-}
-
-/** True only for a message Rowan typed: a message an app posted with Rowan's account does not count. */
-export function isOwnerMessage(message: Pick<ThreadMessage, "user" | "appId" | "botId">, owner = OWNER_USER_ID): boolean {
-	return message.user === owner && !message.appId && !message.botId;
 }
 
 function writeJsonAtomic(path: string, value: unknown): void {

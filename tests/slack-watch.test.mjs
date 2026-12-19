@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
 import slackWatch from "../slack-watch.ts";
-import { messageContent } from "../slack-watch/format.ts";
-import { ListenerCore } from "../slack-watch/listener.ts";
-import { WatchStore, parseThreadLink } from "../slack-watch/store.ts";
+import { messageContent } from "../slack-watch/extension/format.ts";
+import { parseThreadLink } from "../slack-watch/extension/thread-link.ts";
+import { ListenerCore } from "../slack-watch/listener/core.ts";
+import { WatchStore } from "../slack-watch/shared/contract.ts";
 
 const OWNER = "U0AAUUHUFRQ";
 const BOT = "U0BOT";
