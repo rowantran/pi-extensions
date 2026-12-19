@@ -525,6 +525,79 @@ has joined. Name lookup uses `users.conversations`, which lists only the bot's
 channels. It does not use `conversations.list`: that method pages through every
 channel in the workspace, which exceeds Slack's rate limit and returns HTTP 429.
 
+## Slack thread watches
+
+Ask an agent to watch a Slack thread, and each new reply arrives in its session
+until you ask it to stop. One session can watch several threads. The agent
+answers with `slack_bot_send_message`.
+
+Two parts work together:
+
+- **The Slack listener** (`slack-watch/listener/`) is one systemd user service
+  per devbox. It is the only part that reads Slack. Slack pushes messages to it
+  over Socket Mode, and it saves the replies in watched threads to
+  `~/.local/share/pi-slack-watch/threads/`. It runs one listener because Slack
+  sends each event to only one open connection of an app.
+- **The extension** (`slack-watch/extension/`) gives the agent `slack_watch_thread` and
+  `slack_unwatch_thread`. It lists the session's threads in
+  `~/.local/share/pi-slack-watch/watches/` and delivers each saved reply that the
+  session has not seen.
+
+The listener does not lose replies when it restarts or its connection fails
+silently. On start, after each reconnect, when a session adds a watch, and every
+two minutes, it asks Slack for each watched thread's replies since the last one
+it saved. If that finds a reply the open connection should have pushed, it opens
+a new connection. systemd restarts it if it exits.
+
+Watches and delivered replies are saved in the session file. A resumed session
+restarts its watches and receives the replies posted while it was closed. A
+forked session starts without watches, so two sessions do not answer the same
+reply.
+
+### Who can direct the agent
+
+Each reply reaches the model as a user-role message whose first line, written by
+the extension, names the author. Only a reply that Rowan typed is marked
+`(owner)`: a message from Rowan's account with an app ID, such as one an agent
+posted through the Slack MCP, is not. While a watch is active, a system prompt
+section tells the model to treat owner replies like terminal input and everyone
+else as an external user: it may collect information, answer, and take safe
+read-only actions, but takes no action with side effects and reveals no
+sensitive information unless Rowan asks. Set `PI_SLACK_OWNER_ID` to use another
+owner.
+
+### Setup
+
+1. In the Slack app's settings, turn on Socket Mode and create an app-level
+   token with `connections:write`. Under Event Subscriptions, subscribe the bot
+   to `message.channels`, `message.groups`, `message.im` and `message.mpim`.
+2. Store the app-level token (`xapp-...`) next to the bot token:
+   `secret-tool store --label='Slack app token' service pi-slack-app-token account "$USER"`
+   (macOS: `security add-generic-password -s pi-slack-app-token -a "$USER" -w`).
+3. Run `slack-watch/listener/install.sh` from the installed checkout
+   (`~/.pi/agent/git/github.com/rowantran/pi-extensions`). After `pi update`,
+   run `systemctl --user restart pi-slack-listener`.
+4. Invite the bot to each conversation to watch: `/invite @walle_rowanbot`.
+
+### Code layout
+
+Pi loads every top-level `*.ts` file in this package as an extension, so
+`slack-watch.ts` only re-exports the extension. The code is in `slack-watch/`:
+
+- `extension/` runs inside each Pi session: the tools, reply delivery, the owner
+  rule and prompt policy, the message card and the panel.
+- `listener/` runs on its own: `main.ts` holds the Slack connection and timers,
+  `core.ts` decides which messages to save, and `install.sh` installs the service.
+- `shared/` is all the two parts share: `contract.ts` defines the files on disk
+  and the code that reads and writes them, and `slack-api.ts` is a small Slack
+  Web API client. Both parts also read tokens with `slack-bot/token.ts`.
+
+The extension and the listener never import each other.
+
+The panel below the editor lists watched threads with links, and warns when the
+listener is not running. Read the listener's log with
+`journalctl --user -u pi-slack-listener`.
+
 ## Side conversations
 
 `/side` works only in Pi's interactive terminal mode. It saves the conversation up
