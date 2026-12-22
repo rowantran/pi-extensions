@@ -1,7 +1,7 @@
 // The composer's footer as the CLI's (its codex-footer.ts), without the session's name, which the sidebar shows:
 //
 //   claude-opus-5-6 high (400k ctx) · 74% left ·  rowan-v2-dev · ~/workplace/isara (main)
-//   $18.20
+//   $18.198
 //
 // The model, thinking, context, folder and cost stay Pi Roam's own controls, so each still opens what it opened. Where
 // the CLI words one otherwise, look.css draws those words in its place, from the `--footer-*` variables set here.
@@ -17,7 +17,8 @@ import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions
 import type { ComposerFooterViewProps } from "@earendil-works/pi-roam/v1/web/transcript";
 import { type CSSProperties, cloneElement, isValidElement, type ReactElement, type RefObject, useEffect, useRef, useState } from "react";
 import { contextLeft, windowText } from "./context-left.ts";
-import { FolderFacts } from "./contract.ts";
+import { FolderFacts, SessionCost } from "./contract.ts";
+import { dollars } from "./cost.ts";
 
 /** What the page's `SessionLocation` element takes (`location`): `line` draws the folder's path, `icon` a computer. */
 type Where = { readonly session: SessionId; readonly conversation: ConversationKey; readonly look?: "line" | "icon" };
@@ -61,13 +62,17 @@ function Lines({
 	const machine =
 		here || machines.kind !== "ready" ? host : machines.rows.find((row) => row.machine === where?.machine)?.name;
 
+	const spending = useHeld(SessionCost, { session, conversation }, ["cost"]);
+	const cost = spending.kind === "ready" ? spending.held.data.cost : undefined;
+
 	// JSON's quoting is CSS's, for a model's id and these words.
 	const words = {
 		"--footer-model": chosen === null ? undefined : JSON.stringify(chosen.model),
 		"--footer-context": JSON.stringify(left.text),
+		"--footer-cost": cost === undefined ? undefined : JSON.stringify(dollars(cost.own + cost.subagents)),
 	} as CSSProperties;
 	return (
-		<div data-context-level={left.level} data-model-known={chosen === null ? undefined : ""} data-terminal-footer="" ref={row} style={words}>
+		<div data-context-level={left.level} data-cost-known={cost === undefined ? undefined : ""} data-model-known={chosen === null ? undefined : ""} data-terminal-footer="" ref={row} style={words}>
 			<span data-segment="model">
 				{pickers}
 				{size === undefined ? null : <span>({windowText(size)} ctx)</span>}
@@ -85,6 +90,12 @@ function Lines({
 				{cloneElement(location, { look: "line" })}
 				{branch === "" ? null : <span data-terminal-branch="">({branch})</span>}
 			</span>
+			<span aria-hidden data-line-break="" />
+			{cost === undefined || cost.count === 0 ? null : (
+				<span data-cost-parts="">
+					{` = main ${dollars(cost.own)} + ${cost.count === 1 ? "1 subagent" : `${cost.count} subagents`} ${dollars(cost.subagents)}`}
+				</span>
+			)}
 		</div>
 	);
 }

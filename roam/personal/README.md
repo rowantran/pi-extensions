@@ -9,7 +9,9 @@
     computer, measured on a Ghostty screenshot; a phone keeps Pi Roam's sizes. Some selectors match parts of Pi Roam's
     own class names (`rows_verb`, `rows_bubble`), so check them after an update: a miss only loses that styling.
   - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, host, folder and
-    Git branch, then the cost. Each still opens Pi Roam's own menu or details.
+    Git branch, then the cost with the subagents' (`worker.ts` reads it), split into main and subagents while pointed
+    at. Each still opens Pi Roam's own menu or details.
+  - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
   - Berkeley Mono comes from the device's installed fonts; a device without it uses its own monospace font.
 - **Notifications** when a session finishes while the app is in the background. Run "Turn on notifications" from the
   command menu once per browser. The app must be open.

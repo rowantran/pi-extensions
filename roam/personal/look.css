@@ -16,14 +16,6 @@
 	--semantic-dimension-radius-medium: 0;
 	--semantic-dimension-radius-large: 0;
 
-	/* Ghostty's font-thicken: macOS's own heavier smoothing, not the page's thin one. */
-	-webkit-font-smoothing: auto;
-	-moz-osx-font-smoothing: auto;
-}
-
-body {
-	-webkit-font-smoothing: auto;
-	-moz-osx-font-smoothing: auto;
 }
 
 /* One text size, on a computer. A phone keeps Pi Roam's sizes, made to read and to press there. In rem, so Bigger text
@@ -52,6 +44,15 @@ body {
 		--semantic-dimension-space-flow-small: var(--terminal-line);
 		--semantic-dimension-space-flow-medium: var(--terminal-line);
 		--semantic-dimension-space-flow-large: var(--terminal-line);
+	}
+
+	/* Ghostty's font-thicken at strength 64. macOS widens each edge of a glyph by 0.0058em for a fill that dark, so a
+	 * stroke of twice that draws the same. The browser's own thickening is off: it depends on the screen. */
+	body {
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		font-size: 0.875rem;
+		-webkit-text-stroke: 0.0116em;
 	}
 
 	/* Every character as wide as Ghostty's cell, which it rounds to whole pixels. */
@@ -133,14 +134,30 @@ article[data-transcript-user] [class*="rows_saidText"] {
 	color: var(--terminal-quote);
 }
 
-/* A file named in a reply: inline code that opens, without a pill. */
+/* A file named in a reply: inline code that opens, without a pill. Its button is a box of its own, which a browser may
+ * make a fraction narrower than its text: the name never breaks for that, and the float leaves room for the fraction.
+ * A name longer than a line ends in dots; on a phone, where that is common, it takes more lines. */
 [data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"]) {
-	display: inline;
-	max-inline-size: none;
+	max-inline-size: 100%;
+	overflow-x: clip;
+	text-overflow: ellipsis;
 	vertical-align: baseline;
 	text-align: start;
-	white-space: normal;
-	overflow-wrap: anywhere;
+	white-space: nowrap;
+}
+
+[data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"])::before {
+	content: "";
+	float: right;
+	inline-size: 1px;
+	block-size: 0;
+}
+
+@media (width < 48rem) {
+	[data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"]) {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
 }
 
 [data-transcript-answer] [data-mention-type="pi.files.file"] {
@@ -161,8 +178,10 @@ article[data-transcript-user] [class*="rows_saidText"] {
 
 [data-transcript-answer] [data-mention-type="pi.files.file"] :is([class*="chip-module_text"], [class*="chip-module_label"]) {
 	display: inline;
-	padding-block: 0;
-	white-space: normal;
+	overflow: visible;
+	margin: 0;
+	padding: 0;
+	white-space: inherit;
 }
 
 [data-transcript-answer] [data-mention-type="pi.files.file"] [class*="chip-module_icon"] {
@@ -230,7 +249,8 @@ article[data-transcript-user] [class*="rows_saidText"] {
 
 /* Pi Roam's own ::after widens what a press hits: here it is the words, in the control's line. */
 [data-terminal-footer][data-model-known] [data-providers-model-trigger]::after,
-[data-terminal-footer] [data-figure="context"]::after {
+[data-terminal-footer] [data-figure="context"]::after,
+[data-terminal-footer][data-cost-known] [data-figure="cost"]::after {
 	position: static;
 	inline-size: auto;
 	block-size: auto;
@@ -297,8 +317,44 @@ article[data-transcript-user] [class*="rows_saidText"] {
 }
 
 /* The cost, on the line below. */
-[data-terminal-footer] [data-figure="cost"] {
+[data-line-break] {
 	order: 1;
 	flex-basis: 100%;
+}
+
+[data-terminal-footer] [data-figure="cost"] {
+	order: 2;
 	color: var(--terminal-dim);
+}
+
+/* With the subagents' (worker.ts), for Pi Roam's figure of the conversation alone. */
+[data-terminal-footer][data-cost-known] [data-figure="cost"] > * {
+	display: none;
+}
+
+[data-terminal-footer][data-cost-known] [data-figure="cost"]::after {
+	content: var(--footer-cost);
+}
+
+/* Whose it was, beside the cost while pointed at; always where nothing can point. A press shows Pi Roam's details. */
+[data-cost-parts] {
+	order: 3;
+	color: var(--terminal-dim);
+	white-space: nowrap;
+}
+
+@media (hover: hover) {
+	[data-cost-parts] {
+		display: none;
+	}
+
+	[data-terminal-footer]:has([data-figure="cost"]:is(:hover, :focus-visible):not([aria-expanded="true"])) [data-cost-parts] {
+		display: flex;
+	}
+}
+
+@media not (hover: hover) {
+	[data-cost-parts] {
+		display: flex;
+	}
 }
