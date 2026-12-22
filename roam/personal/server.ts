@@ -1,8 +1,9 @@
+import { hostname } from "node:os";
 import { type Api, defineFacet, type Model, plugin } from "@earendil-works/pi-roam/v1";
 import { admitOwner, serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { branchOf } from "./branch.ts";
 import { withWindow } from "./context-window.ts";
-import { FolderBranch, RecentSessions } from "./contract.ts";
+import { FolderFacts, RecentSessions } from "./contract.ts";
 
 type ModelAdjustment = (model: Model<Api>) => Model<Api>;
 
@@ -17,7 +18,7 @@ const BRANCH_MS = 2_000;
 export default defineFacet((host, self) => {
 	serveSelections(host, [RecentSessions]);
 	host.serve(
-		FolderBranch,
+		FolderFacts,
 		({ folder }, _principal, _admitted, self) => {
 			const branch = self.writable("");
 			self.onLive(async (ctx) => {
@@ -26,7 +27,7 @@ export default defineFacet((host, self) => {
 					await new Promise((resolve) => setTimeout(resolve, BRANCH_MS));
 				}
 			});
-			return { branch: self.derive([branch], ([now]) => now) };
+			return { branch: self.derive([branch], ([now]) => now), host: self.derive([], () => hostname()) };
 		},
 		{ admit: admitOwner },
 	);

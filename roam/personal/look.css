@@ -1,5 +1,5 @@
-/* The terminal's look over Pi Roam. Colors are theme.css's; sizes are Ghostty's: 12px, cells 10% taller than the font's
- * own line. --terminal-line-height is measured from the font in use (line-height.ts); 1.32 until then. */
+/* The terminal's look over Pi Roam. Colors are theme.css's; sizes are Ghostty's, measured on a screenshot of it: 14px
+ * text in cells of 8px by 18.5px. */
 
 :root:root {
 	--terminal-font: "BerkeleyMono Nerd Font", "Berkeley Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
@@ -26,38 +26,51 @@ body {
 	-moz-osx-font-smoothing: auto;
 }
 
-/* One text size, on a computer. A phone keeps Pi Roam's sizes: 12px is too small to read and to press there. In rem, so
- * Bigger text and Smaller text still work. */
+/* One text size, on a computer. A phone keeps Pi Roam's sizes, made to read and to press there. In rem, so Bigger text
+ * and Smaller text still work. */
 @media (pointer: fine) and (width >= 48rem) {
 	:root:root {
-		--primitive-dimension-font-size-200: 0.75rem;
-		--primitive-dimension-font-size-300: 0.75rem;
-		--primitive-dimension-font-size-400: 0.75rem;
-		--primitive-dimension-font-size-500: 0.75rem;
-		--primitive-dimension-font-size-600: 0.75rem;
-		--primitive-dimension-font-size-700: 0.75rem;
-		--primitive-dimension-font-size-800: 0.75rem;
-		--primitive-dimension-font-size-900: 0.75rem;
-		--primitive-dimension-font-size-1000: 0.75rem;
-		--primitive-number-line-height-200: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-300: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-400: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-500: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-600: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-700: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-800: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-900: var(--terminal-line-height, 1.32);
-		--primitive-number-line-height-1000: var(--terminal-line-height, 1.32);
-		--semantic-dimension-space-flow-small: 0.5rem;
-		--semantic-dimension-space-flow-medium: 1rem;
-		--semantic-dimension-space-flow-large: 1rem;
+		--terminal-line: 1.15625rem;
+		--primitive-dimension-font-size-200: 0.875rem;
+		--primitive-dimension-font-size-300: 0.875rem;
+		--primitive-dimension-font-size-400: 0.875rem;
+		--primitive-dimension-font-size-500: 0.875rem;
+		--primitive-dimension-font-size-600: 0.875rem;
+		--primitive-dimension-font-size-700: 0.875rem;
+		--primitive-dimension-font-size-800: 0.875rem;
+		--primitive-dimension-font-size-900: 0.875rem;
+		--primitive-dimension-font-size-1000: 0.875rem;
+		--primitive-number-line-height-200: 1.3214;
+		--primitive-number-line-height-300: 1.3214;
+		--primitive-number-line-height-400: 1.3214;
+		--primitive-number-line-height-500: 1.3214;
+		--primitive-number-line-height-600: 1.3214;
+		--primitive-number-line-height-700: 1.3214;
+		--primitive-number-line-height-800: 1.3214;
+		--primitive-number-line-height-900: 1.3214;
+		--primitive-number-line-height-1000: 1.3214;
+		--semantic-dimension-space-flow-small: var(--terminal-line);
+		--semantic-dimension-space-flow-medium: var(--terminal-line);
+		--semantic-dimension-space-flow-large: var(--terminal-line);
+	}
+
+	/* Every character as wide as Ghostty's cell, which it rounds to whole pixels. */
+	body,
+	body * {
+		letter-spacing: calc(0.5rem - 1ch);
+	}
+
+	/* A list's items on lines one after another. */
+	[data-transcript-markdown] li + li,
+	[data-transcript-markdown] li > :is(ul, ol) {
+		margin-block-start: 0;
 	}
 }
 
 /* Messages: blocks across the column, as in the CLI: yours grey, the agent's replies purple-grey. */
 [data-transcript-answer] {
 	background: var(--terminal-agent-bg);
-	padding: 0.5lh 1ch;
+	padding: 1lh 2ch;
 }
 
 article[data-transcript-user] {
@@ -71,7 +84,7 @@ article[data-transcript-user] > [class*="rows_bubble"] {
 	justify-self: stretch;
 	max-inline-size: none;
 	background: var(--terminal-user-bg);
-	padding-inline: 1ch;
+	padding: 1lh 2ch;
 }
 
 article[data-transcript-user] [class*="rows_saidText"] {
@@ -156,59 +169,126 @@ article[data-transcript-user] [class*="rows_saidText"] {
 	display: none;
 }
 
-/* The footer (footer.tsx). */
+/* The footer (footer.tsx). Its segments wrap whole, with a dot between two on one line: each has its dot before it, and
+ * the one at a line's start falls outside the clipped edge. */
 [data-terminal-footer] {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: baseline;
-	column-gap: 1ch;
 	inline-size: 100%;
 	min-inline-size: 0;
-}
-
-/* The context in numbers, as the CLI says it, at any width; no bar. */
-[data-terminal-footer] [data-figure="context"] > [aria-hidden] {
-	display: none;
-}
-
-[data-terminal-footer] [data-composer-figures] [data-figure="context"] > [data-figure-value] {
-	display: inline;
-}
-
-[data-terminal-footer] > [data-separator] {
-	color: var(--terminal-dim);
-}
-
-[data-terminal-footer] :is([data-providers-picker], [data-providers-picker] *, [data-figure="context"]) {
-	color: var(--terminal-warning);
-}
-
-[data-terminal-footer] :is([data-figure="cache"], [data-figure="cost"]) {
-	color: var(--terminal-dim);
-}
-
-[data-terminal-footer] [data-terminal-where],
-[data-terminal-footer] [data-terminal-where] * {
-	color: var(--terminal-success);
-}
-
-[data-terminal-where] {
-	display: flex;
-	align-items: baseline;
+	/* 0.5rem: in line with the text being written above. */
+	margin-inline-start: calc(0.5rem - 3ch);
+	clip-path: inset(-1rem -1rem -1rem 3ch);
 	font: var(--semantic-typography-ui-tertiary);
+}
+
+[data-terminal-footer][data-terminal-footer] * {
+	font: inherit;
+}
+
+[data-terminal-footer] button {
+	block-size: auto;
+	min-block-size: 0;
+	padding: 0;
+}
+
+/* Its figures are segments of their own. */
+[data-terminal-footer] > [data-composer-figures] {
+	display: contents;
+}
+
+[data-terminal-footer] :is([data-segment], [data-figure]) {
+	display: flex;
 	flex: 0 1 auto;
+	align-items: baseline;
 	gap: 1ch;
 	min-inline-size: 0;
+	max-inline-size: 100%;
+	margin: 0;
 	white-space: nowrap;
 }
 
-/* The path gives way before the branch. */
-[data-terminal-where] > :first-child {
-	flex: 0 10 auto;
-	min-inline-size: 0;
+[data-terminal-footer] :is([data-segment], [data-figure])::before {
+	content: "·";
+	flex: none;
+	inline-size: 3ch;
+	margin-inline-end: -1ch;
+	text-align: center;
+	color: var(--terminal-dim);
 }
 
-[data-terminal-where] * {
-	font: inherit;
+[data-terminal-footer] [data-segment="model"],
+[data-terminal-footer] [data-segment="model"] * {
+	color: var(--terminal-warning);
+}
+
+/* The model by its id. */
+[data-terminal-footer][data-model-known] [data-providers-model-trigger] > * {
+	display: none;
+}
+
+/* Pi Roam's own ::after widens what a press hits: here it is the words, in the control's line. */
+[data-terminal-footer][data-model-known] [data-providers-model-trigger]::after,
+[data-terminal-footer] [data-figure="context"]::after {
+	position: static;
+	inline-size: auto;
+	block-size: auto;
+	min-inline-size: 0;
+	min-block-size: 0;
+	transform: none;
+}
+
+[data-terminal-footer][data-model-known] [data-providers-model-trigger]::after {
+	content: var(--footer-model);
+}
+
+/* The context as what is left, for Pi Roam's meter and count. */
+[data-terminal-footer] [data-figure="context"] {
+	color: var(--terminal-context);
+}
+
+[data-terminal-footer][data-context-level="low"] [data-figure="context"] {
+	color: var(--terminal-warning);
+}
+
+[data-terminal-footer][data-context-level="out"] [data-figure="context"] {
+	color: var(--terminal-error);
+}
+
+[data-terminal-footer] [data-figure="context"] > * {
+	display: none;
+}
+
+[data-terminal-footer] [data-figure="context"]::after {
+	content: var(--footer-context);
+}
+
+/* In the context's popover, as on Pi Roam's narrow composer. */
+[data-terminal-footer] [data-figure="cache"] {
+	display: none;
+}
+
+[data-segment="machine"] {
+	color: var(--terminal-machine);
+}
+
+/* A Nerd Font's glyph: a phone has no such font. */
+@media not (pointer: fine) {
+	[data-machine-badge] {
+		display: none;
+	}
+}
+
+[data-terminal-footer] [data-segment="where"],
+[data-terminal-footer] [data-segment="where"] * {
+	color: var(--terminal-success);
+}
+
+/* The path gives way before the branch. */
+[data-terminal-footer] [data-segment="where"] > :first-child:not([data-terminal-branch]) {
+	flex: 0 10 auto;
+	min-inline-size: 0;
 }
 
 [data-terminal-branch] {
@@ -216,30 +296,9 @@ article[data-transcript-user] [class*="rows_saidText"] {
 	text-overflow: ellipsis;
 }
 
-[data-terminal-footer] button {
-	padding-inline: 0;
-}
-
-[data-terminal-footer] > [data-providers-picker] {
-	flex: none;
-}
-
-[data-terminal-footer] > [data-composer-figures] {
-	column-gap: 1ch;
-	margin: 0;
-}
-
-/* No room for one line (a phone, a side view open): the folder gets its own. */
-@container (width < 45rem) {
-	[data-terminal-footer] {
-		flex-wrap: wrap;
-	}
-
-	[data-terminal-footer] > [data-separator="where"] {
-		display: none;
-	}
-
-	[data-terminal-where] {
-		flex-basis: 100%;
-	}
+/* The cost, on the line below. */
+[data-terminal-footer] [data-figure="cost"] {
+	order: 1;
+	flex-basis: 100%;
+	color: var(--terminal-dim);
 }

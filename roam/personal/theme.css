@@ -230,6 +230,9 @@
 	--terminal-dim: #928374;
 	--terminal-warning: #b57614;
 	--terminal-success: #79740e;
+	--terminal-error: #9d0006;
+	--terminal-machine: #427b58;
+	--terminal-context: #8f3f71;
 	--terminal-heading: #b57614;
 	--terminal-code: #427b58;
 	--terminal-bullet: #af3a03;
@@ -468,6 +471,9 @@
 		--terminal-dim: #928374;
 		--terminal-warning: #fabd2f;
 		--terminal-success: #b8bb26;
+		--terminal-error: #fb4934;
+		--terminal-machine: #8ec07c;
+		--terminal-context: #d3869b;
 		--terminal-heading: #fabd2f;
 		--terminal-code: #8ec07c;
 		--terminal-bullet: #fe8019;
@@ -706,6 +712,9 @@
 	--terminal-dim: #928374;
 	--terminal-warning: #fabd2f;
 	--terminal-success: #b8bb26;
+	--terminal-error: #fb4934;
+	--terminal-machine: #8ec07c;
+	--terminal-context: #d3869b;
 	--terminal-heading: #fabd2f;
 	--terminal-code: #8ec07c;
 	--terminal-bullet: #fe8019;

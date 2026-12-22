@@ -9,11 +9,11 @@ export const RecentSessions = personalPlugin.selection("recent-sessions", {
 	sort: [{ by: "touchedAt", dir: "desc" }],
 });
 
-/** The Git branch of a folder on this Pi's machine ("": none), followed while someone looks. The owner's only. */
-export const FolderBranch = personalPlugin.remote("branch", {
+/** A folder on the machine this Pi runs on, for the footer: its Git branch ("": none), live, and the machine's host name. */
+export const FolderFacts = personalPlugin.remote("folder-facts", {
 	version: 1,
 	params: { folder: str({ max: 4_096 }) },
 	hostAddress: () => Server(),
 	admission: obj({}),
-	state: { branch: str() },
+	state: { branch: str(), host: str() },
 });
