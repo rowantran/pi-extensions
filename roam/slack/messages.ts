@@ -30,7 +30,9 @@ export const messages = slackPlugin.messages({
 		denied: "Slack didn't allow the sign-in.",
 		expired: "This sign-in is over. Start again.",
 		noClient: "~/.pi/agent/mcp.json has no Slack client (oauth: clientId, clientSecret, callbackUrl).",
-		exchangeFailed: "Slack refused the sign-in. Start again.",
+		noSecret: "The Slack client's secret couldn't be read: the clientSecret in ~/.pi/agent/mcp.json gave nothing.",
+		exchangeFailed: "Slack's answer had no token in it. Start again.",
+		exchangeRefused: (code: string) => `Slack refused the sign-in (${code}). Start again.`,
 		chip: (what: string) => `Slack: ${what}`,
 	},
 });

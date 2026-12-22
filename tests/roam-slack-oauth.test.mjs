@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clientOf, returnedBy } from "../roam/slack/oauth.ts";
+import { clientOf, configValue, returnedBy } from "../roam/slack/oauth.ts";
 
 const callback = "http://localhost:19876/callback";
 
@@ -18,4 +18,13 @@ test("only the client's own callback address gives a code", () => {
 	assert.equal(returnedBy("https://evil.example/callback?code=c&state=s", callback).kind, "other");
 	assert.equal(returnedBy(`${callback}?state=s`, callback).kind, "other");
 	assert.equal(returnedBy("c", callback).kind, "other");
+});
+
+test("a secret is read where the CLI's config says it is", async () => {
+	const env = { PATH: process.env.PATH, SECRET: "s3" };
+	assert.equal(await configValue("!echo from-command", env), "from-command");
+	assert.equal(await configValue("!exit 1", env), undefined);
+	assert.equal(await configValue("a-${SECRET}-$SECRET-$$", env), "a-s3-s3-$");
+	assert.equal(await configValue("$UNSET", env), undefined);
+	assert.equal(await configValue("plain", env), "plain");
 });

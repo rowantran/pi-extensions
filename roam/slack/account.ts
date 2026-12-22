@@ -24,6 +24,7 @@ import { McpServerKind } from "@earendil-works/pi-roam/v1/mcp";
 import {
 	completeMcpSignIn,
 	makeThing,
+	OAuthError,
 	type McpOAuthServerStore,
 	type McpOAuthState,
 	startMcpSignIn,
@@ -34,7 +35,7 @@ import { McpSignInSources } from "@earendil-works/pi-roam/v1/server/mcp";
 import { Secrets, withSecret } from "@earendil-works/pi-roam/v1/server/secrets";
 import { SlackAccount } from "./contract.ts";
 import { messages } from "./messages.ts";
-import { clientOf, returnedBy } from "./oauth.ts";
+import { clientOf, configValue, returnedBy } from "./oauth.ts";
 import { slackPlugin } from "./plugin.ts";
 
 const SLACK_MCP = "https://mcp.slack.com/mcp";
@@ -98,6 +99,10 @@ export function serveSlackAccount(host: FacetHost<PiRoamPrincipal>): void {
 				const client = await readFile(CLIENT_FILE, "utf8").then(clientOf, () => undefined);
 				if (client === undefined) throw refused("noClient");
 				const { callbackUrl, ...settings } = client;
+				// The CLI's config names where the secret is; the secret itself isn't in it.
+				const clientSecret = await configValue(client.clientSecret);
+				if (clientSecret === undefined) throw refused("noSecret");
+				settings.clientSecret = clientSecret;
 				const store = memoryStore();
 				const options = { serverUrl: SLACK_MCP, store, settings, clientName: "Pi", redirectUrl: callbackUrl };
 				const authorization = await startMcpSignIn({
@@ -119,9 +124,12 @@ export function serveSlackAccount(host: FacetHost<PiRoamPrincipal>): void {
 				const { code, state } = returned;
 				try {
 					await completeMcpSignIn({ ...now.options, authorization: now.authorization, response: { code, state } });
-				} catch {
-					// The error may echo what was sent: only the outcome is told.
-					throw refused("exchangeFailed");
+				} catch (error) {
+					// Slack's error code alone: its other words may echo what was sent.
+					const code = error instanceof OAuthError && /^\w{1,60}$/.test(error.code) ? error.code : "no_answer";
+					throw invalid("args", `rowan.slack: exchangeFailed ${code}`, {
+						message: messages.message("exchangeRefused", code),
+					});
 				}
 				const accessToken = (await now.store.load())?.tokens?.access_token;
 				if (accessToken === undefined) throw refused("exchangeFailed");
@@ -182,7 +190,7 @@ export function serveSlackAccount(host: FacetHost<PiRoamPrincipal>): void {
 	});
 }
 
-function refused(why: "noClient" | "badAddress" | "denied" | "expired" | "exchangeFailed") {
+function refused(why: "noClient" | "noSecret" | "badAddress" | "denied" | "expired" | "exchangeFailed") {
 	return invalid("args", `rowan.slack: ${why}`, { message: messages.message(why) });
 }
 
