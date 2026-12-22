@@ -1,0 +1,360 @@
+/* The terminal's look over Pi Roam. Colors are theme.css's; sizes are Ghostty's, measured on a screenshot of it: 14px
+ * text in cells of 8px by 18.5px. */
+
+:root:root {
+	--terminal-font: "BerkeleyMono Nerd Font", "Berkeley Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+	--primitive-font-family-mono: var(--terminal-font);
+	--primitive-font-family-sans-serif: var(--terminal-font);
+	--primitive-font-family-serif: var(--terminal-font);
+
+	/* A terminal has two weights. */
+	--primitive-font-weight-450: 400;
+	--primitive-font-weight-500: 400;
+	--primitive-font-weight-550: 700;
+
+	--semantic-dimension-radius-small: 0;
+	--semantic-dimension-radius-medium: 0;
+	--semantic-dimension-radius-large: 0;
+
+}
+
+/* One text size, on a computer. A phone keeps Pi Roam's sizes, made to read and to press there. In rem, so Bigger text
+ * and Smaller text still work. */
+@media (pointer: fine) and (width >= 48rem) {
+	:root:root {
+		--terminal-line: 1.15625rem;
+		--primitive-dimension-font-size-200: 0.875rem;
+		--primitive-dimension-font-size-300: 0.875rem;
+		--primitive-dimension-font-size-400: 0.875rem;
+		--primitive-dimension-font-size-500: 0.875rem;
+		--primitive-dimension-font-size-600: 0.875rem;
+		--primitive-dimension-font-size-700: 0.875rem;
+		--primitive-dimension-font-size-800: 0.875rem;
+		--primitive-dimension-font-size-900: 0.875rem;
+		--primitive-dimension-font-size-1000: 0.875rem;
+		--primitive-number-line-height-200: 1.3214;
+		--primitive-number-line-height-300: 1.3214;
+		--primitive-number-line-height-400: 1.3214;
+		--primitive-number-line-height-500: 1.3214;
+		--primitive-number-line-height-600: 1.3214;
+		--primitive-number-line-height-700: 1.3214;
+		--primitive-number-line-height-800: 1.3214;
+		--primitive-number-line-height-900: 1.3214;
+		--primitive-number-line-height-1000: 1.3214;
+		--semantic-dimension-space-flow-small: var(--terminal-line);
+		--semantic-dimension-space-flow-medium: var(--terminal-line);
+		--semantic-dimension-space-flow-large: var(--terminal-line);
+	}
+
+	/* Ghostty's font-thicken at strength 64. macOS widens each edge of a glyph by 0.0058em for a fill that dark, so a
+	 * stroke of twice that draws the same. The browser's own thickening is off: it depends on the screen. */
+	body {
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		font-size: 0.875rem;
+		-webkit-text-stroke: 0.0116em;
+	}
+
+	/* Every character as wide as Ghostty's cell, which it rounds to whole pixels. */
+	body,
+	body * {
+		letter-spacing: calc(0.5rem - 1ch);
+	}
+
+	/* A list's items on lines one after another. */
+	[data-transcript-markdown] li + li,
+	[data-transcript-markdown] li > :is(ul, ol) {
+		margin-block-start: 0;
+	}
+}
+
+/* Messages: blocks across the column, as in the CLI: yours grey, the agent's replies purple-grey. */
+[data-transcript-answer] {
+	background: var(--terminal-agent-bg);
+	padding: 1lh 2ch;
+}
+
+article[data-transcript-user] {
+	grid-template-columns: minmax(0, 1fr);
+	inline-size: 100%;
+	max-inline-size: none;
+}
+
+article[data-transcript-user] > [class*="rows_bubble"] {
+	grid-column: 1 / -1;
+	justify-self: stretch;
+	max-inline-size: none;
+	background: var(--terminal-user-bg);
+	padding: 1lh 2ch;
+}
+
+article[data-transcript-user] [class*="rows_saidText"] {
+	flex: 1;
+}
+
+/* Tool calls: the verb and the finished group's summary in the tool color, the counts and times dim. */
+[data-transcript-activity],
+[data-transcript-step] [class*="rows_verb"],
+[data-transcript-activity] [class*="rows_verb"] {
+	color: var(--terminal-tool);
+}
+
+[class*="rows_verb"] {
+	font-weight: 700;
+}
+
+[data-transcript-activity] :is(code, bdi),
+[data-transcript-step] :is(code, bdi) {
+	color: var(--semantic-color-text-primary);
+}
+
+[data-transcript-activity] [class*="rows_extra"],
+[data-transcript-activity] > span:last-child,
+[data-step-time] {
+	color: var(--terminal-dim);
+}
+
+/* Markdown, as the CLI's theme draws it. */
+[data-transcript-markdown] :is(h1, h2, h3, h4, h5, h6) {
+	color: var(--terminal-heading);
+	font-weight: 700;
+}
+
+[data-transcript-markdown] code[data-variant="soft"] {
+	background: none;
+	padding: 0;
+	color: var(--terminal-code);
+}
+
+[data-transcript-markdown] li::marker {
+	color: var(--terminal-bullet);
+}
+
+[data-transcript-markdown] blockquote {
+	color: var(--terminal-quote);
+}
+
+/* A file named in a reply: inline code that opens, without a pill. Its button is a box of its own, which a browser may
+ * make a fraction narrower than its text: the name never breaks for that, and the float leaves room for the fraction.
+ * A name longer than a line ends in dots; on a phone, where that is common, it takes more lines. */
+[data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"]) {
+	max-inline-size: 100%;
+	overflow-x: clip;
+	text-overflow: ellipsis;
+	vertical-align: baseline;
+	text-align: start;
+	white-space: nowrap;
+}
+
+[data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"])::before {
+	content: "";
+	float: right;
+	inline-size: 1px;
+	block-size: 0;
+}
+
+@media (width < 48rem) {
+	[data-transcript-answer] :is([data-mention-open], [data-mention-copy]):has(> [data-mention-type="pi.files.file"]) {
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+}
+
+[data-transcript-answer] [data-mention-type="pi.files.file"] {
+	--chip-edge-width: 0;
+	display: inline;
+	border: 0;
+	border-radius: 0;
+	background: none;
+	box-shadow: none;
+	margin-block: 0;
+	padding: 0;
+	color: var(--terminal-code);
+}
+
+[data-transcript-answer] [data-mention-type="pi.files.file"]:hover {
+	text-decoration: underline;
+}
+
+[data-transcript-answer] [data-mention-type="pi.files.file"] :is([class*="chip-module_text"], [class*="chip-module_label"]) {
+	display: inline;
+	overflow: visible;
+	margin: 0;
+	padding: 0;
+	white-space: inherit;
+}
+
+[data-transcript-answer] [data-mention-type="pi.files.file"] [class*="chip-module_icon"] {
+	display: none;
+}
+
+/* The footer (footer.tsx). Its segments wrap whole, with a dot between two on one line: each has its dot before it, and
+ * the one at a line's start falls outside the clipped edge. */
+[data-terminal-footer] {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	inline-size: 100%;
+	min-inline-size: 0;
+	/* 0.5rem: in line with the text being written above. */
+	margin-inline-start: calc(0.5rem - 3ch);
+	clip-path: inset(-1rem -1rem -1rem 3ch);
+	font: var(--semantic-typography-ui-tertiary);
+}
+
+[data-terminal-footer][data-terminal-footer] * {
+	font: inherit;
+}
+
+[data-terminal-footer] button {
+	block-size: auto;
+	min-block-size: 0;
+	padding: 0;
+}
+
+/* Its figures are segments of their own. */
+[data-terminal-footer] > [data-composer-figures] {
+	display: contents;
+}
+
+[data-terminal-footer] :is([data-segment], [data-figure]) {
+	display: flex;
+	flex: 0 1 auto;
+	align-items: baseline;
+	gap: 1ch;
+	min-inline-size: 0;
+	max-inline-size: 100%;
+	margin: 0;
+	white-space: nowrap;
+}
+
+[data-terminal-footer] :is([data-segment], [data-figure])::before {
+	content: "·";
+	flex: none;
+	inline-size: 3ch;
+	margin-inline-end: -1ch;
+	text-align: center;
+	color: var(--terminal-dim);
+}
+
+[data-terminal-footer] [data-segment="model"],
+[data-terminal-footer] [data-segment="model"] * {
+	color: var(--terminal-warning);
+}
+
+/* The model by its id. */
+[data-terminal-footer][data-model-known] [data-providers-model-trigger] > * {
+	display: none;
+}
+
+/* Pi Roam's own ::after widens what a press hits: here it is the words, in the control's line. */
+[data-terminal-footer][data-model-known] [data-providers-model-trigger]::after,
+[data-terminal-footer] [data-figure="context"]::after,
+[data-terminal-footer][data-cost-known] [data-figure="cost"]::after {
+	position: static;
+	inline-size: auto;
+	block-size: auto;
+	min-inline-size: 0;
+	min-block-size: 0;
+	transform: none;
+}
+
+[data-terminal-footer][data-model-known] [data-providers-model-trigger]::after {
+	content: var(--footer-model);
+}
+
+/* The context as what is left, for Pi Roam's meter and count. */
+[data-terminal-footer] [data-figure="context"] {
+	color: var(--terminal-context);
+}
+
+[data-terminal-footer][data-context-level="low"] [data-figure="context"] {
+	color: var(--terminal-warning);
+}
+
+[data-terminal-footer][data-context-level="out"] [data-figure="context"] {
+	color: var(--terminal-error);
+}
+
+[data-terminal-footer] [data-figure="context"] > * {
+	display: none;
+}
+
+[data-terminal-footer] [data-figure="context"]::after {
+	content: var(--footer-context);
+}
+
+/* In the context's popover, as on Pi Roam's narrow composer. */
+[data-terminal-footer] [data-figure="cache"] {
+	display: none;
+}
+
+[data-segment="machine"] {
+	color: var(--terminal-machine);
+}
+
+/* A Nerd Font's glyph: a phone has no such font. */
+@media not (pointer: fine) {
+	[data-machine-badge] {
+		display: none;
+	}
+}
+
+[data-terminal-footer] [data-segment="where"],
+[data-terminal-footer] [data-segment="where"] * {
+	color: var(--terminal-success);
+}
+
+/* The path gives way before the branch. */
+[data-terminal-footer] [data-segment="where"] > :first-child:not([data-terminal-branch]) {
+	flex: 0 10 auto;
+	min-inline-size: 0;
+}
+
+[data-terminal-branch] {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+/* The cost, on the line below. */
+[data-line-break] {
+	order: 1;
+	flex-basis: 100%;
+}
+
+[data-terminal-footer] [data-figure="cost"] {
+	order: 2;
+	color: var(--terminal-dim);
+}
+
+/* With the subagents' (worker.ts), for Pi Roam's figure of the conversation alone. */
+[data-terminal-footer][data-cost-known] [data-figure="cost"] > * {
+	display: none;
+}
+
+[data-terminal-footer][data-cost-known] [data-figure="cost"]::after {
+	content: var(--footer-cost);
+}
+
+/* Whose it was, beside the cost while pointed at; always where nothing can point. A press shows Pi Roam's details. */
+[data-cost-parts] {
+	order: 3;
+	color: var(--terminal-dim);
+	white-space: nowrap;
+}
+
+@media (hover: hover) {
+	[data-cost-parts] {
+		display: none;
+	}
+
+	[data-terminal-footer]:has([data-figure="cost"]:is(:hover, :focus-visible):not([aria-expanded="true"])) [data-cost-parts] {
+		display: flex;
+	}
+}
+
+@media not (hover: hover) {
+	[data-cost-parts] {
+		display: flex;
+	}
+}

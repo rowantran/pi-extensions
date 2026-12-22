@@ -628,6 +628,27 @@ tell a side pane from the main one. This includes side sessions that you open
 again with `/resume`. `codex-footer.ts` shows it on the top line, before the
 session name, in the theme's `customMessageLabel` color.
 
+## Pi Roam plugins
+
+`roam/` has the parts of this setup that make sense in [Pi Roam](https://pi.dev/roam), Pi's web app. Pi Roam loads the
+folders that `chord.plugins` in `package.json` names, and Pi loads the extensions that `pi.extensions` names, so neither
+loads the other's. They share plain code such as `slack-bot/` and `slack-watch/`.
+
+- [`roam/personal`](roam/personal/README.md): the 400K context window, the terminal look and footer, notifications.
+- [`roam/slack`](roam/slack/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
+
+Name the repository in `~/.config/pi/server/default/pi.json`:
+
+```json
+{ "plugins": { "sources": ["git:github.com/rowantran/pi-extensions"] } }
+```
+
+After a push, run `pi-roam plugin update`. To work on the plugins, name a checkout's folder instead and run
+`pi-roam apply` after each edit.
+
+On a Linux server, `roam/install.sh` runs Pi Roam as a service that starts at boot and serves it on the tailnet. Run it
+once per machine. It ends with the steps left to do by hand.
+
 ## Tests
 
 With dependencies installed, run `npm test` (Node.js 22.19 or newer). The tests

@@ -1,0 +1,38 @@
+import { slackPlugin } from "./plugin.ts";
+
+export const messages = slackPlugin.messages({
+	en: {
+		kindTitle: "Slack bot",
+		tickRead: "See watched threads",
+		tickUse: "Post and watch threads",
+		tickManage: "Stop watches",
+		watching: "Watched threads",
+		none: "No session watches a thread. Ask an agent to watch one.",
+		stop: "Stop watching",
+		open: "Open in Slack",
+		listenerDown: (problem: string) => `Replies aren't arriving: ${problem}.`,
+		accountTitle: "Slack MCP",
+		tickReadAccount: "See whether Slack is signed in",
+		tickSign: "Sign in to Slack",
+		mcpSource: "Your Slack sign-in (Slack MCP in Settings)",
+		mcpSignedOut: "Sign in under Settings, Slack MCP",
+		signedIn: "Signed in. Agents can search and read Slack as you (mcp__slack).",
+		signedOut: "Not signed in.",
+		signIn: "Sign in to Slack",
+		signInAgain: "Sign in again",
+		signOut: "Sign out here",
+		openSlack: "1. Open Slack and press Allow",
+		pasteHelp:
+			"2. Your browser then goes to a localhost page that may not load. Copy that page's whole address and paste it here.",
+		address: "Address your browser ended on",
+		finish: "Finish",
+		badAddress: "That isn't the address Slack returned to: it starts with the callback address and has a code in it.",
+		denied: "Slack didn't allow the sign-in.",
+		expired: "This sign-in is over. Start again.",
+		noClient: "~/.pi/agent/mcp.json has no Slack client (oauth: clientId, clientSecret, callbackUrl).",
+		noSecret: "The Slack client's secret couldn't be read: the clientSecret in ~/.pi/agent/mcp.json gave nothing.",
+		exchangeFailed: "Slack's answer had no token in it. Start again.",
+		exchangeRefused: (code: string) => `Slack refused the sign-in (${code}). Start again.`,
+		chip: (what: string) => `Slack: ${what}`,
+	},
+});
