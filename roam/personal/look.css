@@ -68,6 +68,26 @@
 	}
 }
 
+/* The session's name in the top bar, as the CLI's footer draws it. It may take half the bar. */
+:is([data-session-title], [data-coding-title="session"]) {
+	color: var(--terminal-machine);
+	font-weight: 700;
+}
+
+[data-session-title] {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+[data-title-bar-slot="title"]:has([data-session-title]) {
+	max-inline-size: 50vw !important;
+}
+
+/* The account beside it, quiet. */
+[data-top-bar="row"] [data-account] {
+	color: var(--terminal-dim);
+}
+
 /* Messages: blocks across the column, as in the CLI: yours grey, the agent's replies purple-grey. */
 [data-transcript-answer] {
 	background: var(--terminal-agent-bg);

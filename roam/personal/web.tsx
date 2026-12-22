@@ -1,15 +1,21 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Components, command, componentOf, pageHold } from "@earendil-works/pi-roam/v1/web";
+import { CodingScreenTitle } from "@earendil-works/pi-roam/v1/web/coding";
 import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { Footer } from "./footer.tsx";
 import { messages } from "./messages.ts";
 import { Notifications, TurnOn } from "./notifications.tsx";
+import { NextSession, PreviousSession, SessionKeys } from "./session-keys.tsx";
+import { ScreenTitle, SessionTitle } from "./session-title.tsx";
 import "./theme.css";
 import "./look.css";
 
 export default defineFacet((_host, self) => {
-	self.contribute(Components, [componentOf(ComposerFooterView, Footer, { replaces: true })]);
-	command(self, TurnOn);
-	pageHold(self, Notifications);
+	self.contribute(Components, [
+		componentOf(ComposerFooterView, Footer, { replaces: true }),
+		componentOf(CodingScreenTitle, ScreenTitle, { replaces: true }),
+	]);
+	for (const each of [TurnOn, PreviousSession, NextSession]) command(self, each);
+	for (const each of [Notifications, SessionKeys, SessionTitle]) pageHold(self, each);
 	self.contribute(Translations, messages.translations);
 });
