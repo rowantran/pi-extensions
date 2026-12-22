@@ -15,7 +15,8 @@ import {
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
 import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
-import { SlackBot, type Watch } from "./contract.ts";
+import { AccountSettings } from "./account.tsx";
+import { SlackAccount, SlackBot, type Watch } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { slackPlugin } from "./plugin.ts";
 
@@ -28,6 +29,13 @@ export default defineFacet((_host, self) => {
 		views: [],
 		configuration: true,
 		settings: { component: Settings, read: READ },
+	});
+	thingPage(self, SlackAccount, {
+		title: messages.message("accountTitle"),
+		icon: ForumIcon,
+		views: [],
+		configuration: true,
+		settings: { component: AccountSettings, read: ["signedIn"] },
 	});
 	composerPart(self, { slot: "footer", part: slackPlugin.id("watching"), component: Watching });
 	self.contribute(Translations, messages.translations);

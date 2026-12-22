@@ -29,6 +29,7 @@ import { messageContent, undelivered } from "../../slack-watch/extension/format.
 import { slackTsNow, threadKey, WatchStore } from "../../slack-watch/shared/contract.ts";
 import { describeThread } from "../../slack-watch/shared/describe-thread.ts";
 import { slackClient } from "../../slack-watch/shared/slack-api.ts";
+import { serveSlackAccount } from "./account.ts";
 import { SlackBot, Watch } from "./contract.ts";
 import { slackPlugin } from "./plugin.ts";
 
@@ -70,6 +71,7 @@ const SlackWatches = slackPlugin.local("watching", {
 });
 
 export default defineFacet((host) => {
+	serveSlackAccount(host);
 	host.serve(SlackWatches, (_params, self) => {
 		const store = new WatchStore();
 		const table = self.table(Watches);
