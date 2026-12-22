@@ -1,5 +1,7 @@
 import { type Api, defineFacet, type Model, plugin } from "@earendil-works/pi-roam/v1";
+import { serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { withWindow } from "./context-window.ts";
+import { RecentSessions } from "./contract.ts";
 
 type ModelAdjustment = (model: Model<Api>) => Model<Api>;
 
@@ -8,6 +10,7 @@ const ModelAdjustments = plugin("isara.models").registry<ModelAdjustment, readon
 	version: 1,
 });
 
-export default defineFacet((_host, self) => {
+export default defineFacet((host, self) => {
+	serveSelections(host, [RecentSessions]);
 	self.contribute(ModelAdjustments, withWindow);
 });
