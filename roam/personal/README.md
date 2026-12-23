@@ -31,6 +31,15 @@
   - Failures are in the server's log, as `rowan.personal: naming a session`.
 - **Notifications** when a session finishes while the app is in the background. Run "Turn on notifications" from the
   command menu once per browser. The app must be open.
+- **The tab's bell** (`bell.ts`): the tab's title starts with "🔔 " while the session it shows asks you something (a
+  request of yours in the Inbox's Waiting for me that was asked there), or after a run there ended while the window
+  had no focus, until the window gets the focus. It is the CLI's terminal bell for whatever reads window titles: on
+  Rowan's Mac, the AeroSpace workspace bar (`~/.config/aerospace-workspaces`, "Web app windows").
+- **Links in Firefox** (`firefox-link.ts`, `firefox-links.tsx`): in the app Chrome installs on a Mac, a link to another
+  site (a click, a middle click, Cmd+click, `window.open`) opens in Firefox. The page opens it as
+  `rowan-firefox:<address>`, which FirefoxLinks.app (`~/.config/firefox-links` in Rowan's dotfiles) hands to Firefox.
+  Chrome asks once before it opens that app: tick "Always allow". A Chrome tab, other browsers and phones keep their
+  links.
 - **Previous session** and **Next session** commands (`session-keys.tsx`), in the sidebar's order. They have no default
   keys: set them in `~/.config/pi/server/default/keybindings.json`. The order is read from the sidebar's rows
   (`data-coding-row`), so check it after an update.

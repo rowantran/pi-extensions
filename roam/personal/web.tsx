@@ -2,6 +2,7 @@ import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Components, command, componentOf, pageHold } from "@earendil-works/pi-roam/v1/web";
 import { CodingRailSections, CodingScreenTitle } from "@earendil-works/pi-roam/v1/web/coding";
 import { ComposerFooterView, SenderLine } from "@earendil-works/pi-roam/v1/web/transcript";
+import { FirefoxLinks } from "./firefox-links.tsx";
 import { Footer } from "./footer.tsx";
 import { messages } from "./messages.ts";
 import { Notifications, TurnOn } from "./notifications.tsx";
@@ -23,6 +24,6 @@ export default defineFacet((_host, self) => {
 		{ slot: "header", part: personalPlugin.id("show-sidebar"), order: 100, component: ShowSidebar },
 	]);
 	for (const each of [TurnOn, PreviousSession, NextSession]) command(self, each);
-	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle]) pageHold(self, each);
+	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle, FirefoxLinks]) pageHold(self, each);
 	self.contribute(Translations, messages.translations);
 });
