@@ -1,6 +1,6 @@
 // The composer's footer as the CLI's (its codex-footer.ts), without the session's name, which the sidebar shows:
 //
-//   claude-opus-5-5 high (400k ctx) · ⚡ fast · 74% left ·  rowan-v2-dev · ~/workplace/isara (main)
+//   claude-opus-5-5 high (400k ctx) · 74% left · ⚡ fast ·  rowan-v2-dev · ~/workplace/isara (main)
 //   $18.198
 //
 // The model, thinking, context, folder and cost stay Pi Roam's own controls, so each still opens what it opened. Where
@@ -81,10 +81,10 @@ function Lines({
 				{pickers}
 				{size === undefined ? null : <span>({windowText(size)} ctx)</span>}
 			</span>
+			{figures}
 			<span data-segment="fast">
 				<FastModeMark where={{ workspace: session, session, conversation }} />
 			</span>
-			{figures}
 			{machine === undefined ? null : (
 				<span data-segment="machine">
 					<span aria-hidden data-machine-badge="">
