@@ -137,6 +137,11 @@
 	padding: 1lh 2ch;
 }
 
+/* A reply with no steps before it: without the room Pi Roam adds above its first line to put it where "Working" was. */
+[data-transcript-answer][data-transcript-alone] [data-transcript-markdown] > :first-child {
+	padding-block-start: 0;
+}
+
 article[data-transcript-user] {
 	grid-template-columns: minmax(0, 1fr);
 	inline-size: 100%;
@@ -238,8 +243,13 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 	display: none;
 }
 
-/* Tool calls: the verb and the finished group's summary in the tool color, the counts and times dim. */
-[data-transcript-activity],
+/* Tool calls: the verb in the tool color, the times and a finished group's whole line dim, its failures too: they are
+ * red among its steps. */
+[data-transcript-activity] {
+	color: var(--terminal-dim);
+}
+
+[data-transcript-activity]:has(> [data-transcript-working]),
 [data-transcript-step] [class*="rows_verb"],
 [data-transcript-activity] [class*="rows_verb"] {
 	color: var(--terminal-tool);
@@ -255,6 +265,7 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 }
 
 [data-transcript-activity] [class*="rows_extra"],
+[data-transcript-activity] [class*="rows_extra"][data-semantic="negative"],
 [data-transcript-activity] > span:last-child,
 [data-step-time] {
 	color: var(--terminal-dim);
