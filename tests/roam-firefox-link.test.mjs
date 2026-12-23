@@ -28,6 +28,13 @@ const MAC_CHROME =
 const MAC_FIREFOX = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:147.0) Gecko/20100101 Firefox/147.0";
 const MAC_SAFARI =
 	"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Safari/605.1.15";
+// iPhone: a home screen app is Safari's (WebKit) whichever browser added it; Chrome on iOS says CriOS, not Chrome.
+const IPHONE_SAFARI =
+	"Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.2 Mobile/15E148 Safari/604.1";
+const IPHONE_CHROME =
+	"Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/158.0.0.0 Mobile/15E148 Safari/604.1";
+// An iPad asks for desktop sites, so it says Macintosh, but never Chrome/.
+const IPAD_SAFARI = MAC_SAFARI;
 const ANDROID_CHROME =
 	"Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Mobile Safari/537.36";
 
@@ -37,4 +44,8 @@ test("only Chrome's installed app on a Mac sends links to Firefox", () => {
 	assert.equal(sendsLinksToFirefox({ userAgent: MAC_FIREFOX, standalone: true }), false);
 	assert.equal(sendsLinksToFirefox({ userAgent: MAC_SAFARI, standalone: true }), false);
 	assert.equal(sendsLinksToFirefox({ userAgent: ANDROID_CHROME, standalone: true }), false);
+	for (const userAgent of [IPHONE_SAFARI, IPHONE_CHROME, IPAD_SAFARI]) {
+		assert.equal(sendsLinksToFirefox({ userAgent, standalone: true }), false, userAgent);
+		assert.equal(sendsLinksToFirefox({ userAgent, standalone: false }), false, userAgent);
+	}
 });
