@@ -1,7 +1,11 @@
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Api, Model } from "@earendil-works/pi-ai";
 import { getAgentDir, type ExtensionAPI, type ExtensionContext, type SessionEntry } from "@earendil-works/pi-coding-agent";
+import {
+	excerptOf, FIRST_UPDATE_TURN, INSTRUCTIONS, normalizeTitle, readConfig as readConfigAt, type Said, textOf, titleContext,
+} from "./session-name/title.ts";
+
+export { INSTRUCTIONS, normalizeTitle, summaryText } from "./session-name/title.ts";
 
 /**
  * Names a session after a run settles, then updates it after compaction and at
@@ -10,11 +14,7 @@ import { getAgentDir, type ExtensionAPI, type ExtensionContext, type SessionEntr
  */
 
 export const configPath = () => join(getAgentDir(), "auto-session-name.json");
-const MAX_MESSAGES = 6;
-const MAX_MESSAGE_CHARS = 1500;
-const MAX_TITLE_CHARS = 80;
-const MAX_TITLE_WORDS = 12;
-const MAX_SUMMARY_CHARS = MAX_MESSAGES * MAX_MESSAGE_CHARS;
+export const readConfig = () => readConfigAt(configPath());
 export const STATE_TYPE = "auto-session-name";
 
 interface NameState {
@@ -30,87 +30,27 @@ interface NameState {
 function savedState(entries: SessionEntry[]): NameState {
 	const entry = entries.findLast((e) => e.type === "custom" && e.customType === STATE_TYPE);
 	const data = entry?.type === "custom" ? entry.data as NameState | undefined : undefined;
-	return data?.version === 1 && typeof data.paused === "boolean" && Number.isSafeInteger(data.nextTurn) && data.nextTurn >= 4
-		? { ...data } : { version: 1, paused: false, nextTurn: 4 };
+	return data?.version === 1 && typeof data.paused === "boolean" && Number.isSafeInteger(data.nextTurn) && data.nextTurn >= FIRST_UPDATE_TURN
+		? { ...data } : { version: 1, paused: false, nextTurn: FIRST_UPDATE_TURN };
 }
 
-/** Keep the goals and recent progress if a summary exceeds the input budget. */
-export function summaryText(summary: string, budget = MAX_SUMMARY_CHARS): string | undefined {
-	const text = summary.trim();
-	// pi-openai-server-compaction uses this note when its portable summary fails.
-	if (!text || text.startsWith("OpenAI remote compaction applied for ")) return undefined;
-	const half = Math.floor(budget / 2);
-	return text.length <= budget ? text : `${text.slice(0, half)}\n…\n${text.slice(-half)}`;
+/** The recent text of a branch of the CLI's session (see `excerptOf`). */
+export function excerpt(branch: SessionEntry[], recentOnly = false, maxMessages?: number): string | undefined {
+	return excerptOf(saidIn(branch), recentOnly, maxMessages);
 }
 
-export const INSTRUCTIONS = [
-	"You name coding-agent sessions so a user can tell them apart in a list.",
-	"Reply with ONE short, descriptive title of at most 80 characters that says what the user is working on,",
-	'for example "Fix the login redirect loop" or "Add CSV export".',
-	"Use normal words and spaces, in the conversation's language. Reply with the title only, without quotes, markdown, or explanation.",
-].join(" ");
-
-/** `{"model": "provider/id"}` pins the naming model; `{"enabled": false}` turns naming off. */
-export function readConfig(): { enabled: boolean; model?: string } {
-	let value: Record<string, unknown>;
-	try {
-		value = JSON.parse(readFileSync(configPath(), "utf8"));
-	} catch (error) {
-		if ((error as NodeJS.ErrnoException).code === "ENOENT") return { enabled: true };
-		throw new Error(`Cannot read ${configPath()}: ${String(error)}`);
-	}
-	if (!value || typeof value !== "object" || Array.isArray(value)
-		|| Object.keys(value).some((key) => key !== "model" && key !== "enabled")
-		|| (value.enabled !== undefined && typeof value.enabled !== "boolean")
-		|| (value.model !== undefined && (typeof value.model !== "string" || !/^[^\s/]+\/\S+$/.test(value.model)))) {
-		throw new Error(`Invalid ${configPath()}. Expected {"model": "provider/id"} and optional "enabled": false.`);
-	}
-	return { enabled: value.enabled !== false, model: value.model as string | undefined };
+function saidIn(branch: SessionEntry[]): Said[] {
+	return branch.flatMap((entry) =>
+		entry.type === "message" && (entry.message.role === "user" || entry.message.role === "assistant")
+			? [{ role: entry.message.role, text: textOf(entry.message.content) }] : []);
 }
 
-function textOf(content: unknown): string {
-	if (typeof content === "string") return content;
-	if (!Array.isArray(content)) return "";
-	// Only visible text: no thinking, tool calls, tool output, or images.
-	return content.flatMap((block) => block?.type === "text" && typeof block.text === "string" ? [block.text] : []).join("\n");
-}
-
-/** Recent user and assistant text from the active branch, bounded. Undefined until both exist. */
-export function excerpt(branch: SessionEntry[], recentOnly = false, maxMessages = MAX_MESSAGES): string | undefined {
-	const messages = branch.flatMap((entry) => {
-		if (entry.type !== "message" || (entry.message.role !== "user" && entry.message.role !== "assistant")) return [];
-		const text = textOf(entry.message.content).replace(/\s+/g, " ").trim();
-		if (!text) return [];
-		return [{ role: entry.message.role, text: text.length > MAX_MESSAGE_CHARS ? `${text.slice(0, MAX_MESSAGE_CHARS)}…` : text }];
-	});
-	if (!messages.some((m) => m.role === "user") || !messages.some((m) => m.role === "assistant")) return undefined;
-	// Keep the opening request for initial naming, but let updates follow recent work.
-	const selected = messages.length <= maxMessages ? messages : recentOnly
-		? messages.slice(-maxMessages) : [messages[0], ...messages.slice(-(maxMessages - 1))];
-	return selected.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text}`).join("\n\n");
-}
-
-function titleContext(branch: SessionEntry[], initial: boolean, afterCompaction: boolean): string | undefined {
+function contextOf(branch: SessionEntry[], initial: boolean, afterCompaction: boolean): string | undefined {
 	const compaction = branch.findLast((e) => e.type === "compaction");
-	if (compaction?.type !== "compaction") return excerpt(branch, !initial);
+	if (compaction?.type !== "compaction") return titleContext(saidIn(branch), undefined, initial, false);
 	const keptIndex = branch.findIndex((e) => e.id === compaction.firstKeptEntryId);
 	const kept = branch.slice(keptIndex >= 0 ? keptIndex : branch.indexOf(compaction) + 1);
-	if (!afterCompaction) return excerpt(kept, true) ?? excerpt(branch, true);
-	// Reserve room for the latest two messages, including retries after compaction.
-	const recent = excerpt(kept, true, 2);
-	const summary = summaryText(compaction.summary, MAX_SUMMARY_CHARS - (recent?.length ?? 0));
-	if (!summary) return excerpt(kept, true) ?? excerpt(branch, true);
-	return recent ? `${summary}\n\nRecent conversation:\n${recent}` : summary;
-}
-
-/** Keep one display-safe line, preserving case, punctuation, and non-ASCII text. */
-export function normalizeTitle(text: string): string | undefined {
-	const line = text.split("\n").map((value) => value.trim()).find(Boolean) ?? "";
-	const title = line.replace(/[\x00-\x1f\x7f-\x9f]/g, " ").replace(/\s+/g, " ")
-		.replace(/^["'`“‘]+|["'`”’]+$/g, "").trim();
-	// Reject an answer-shaped response before truncation can disguise it.
-	if (title.split(/\s+/).length > MAX_TITLE_WORDS) return undefined;
-	return Array.from(title).slice(0, MAX_TITLE_CHARS).join("").trim() || undefined;
+	return titleContext(saidIn(branch), { summary: compaction.summary, kept: saidIn(kept) }, initial, afterCompaction);
 }
 
 /** The configured model, or the physical model that wrote the latest reply (this
@@ -144,7 +84,7 @@ export default function autoSessionName(pi: ExtensionAPI) {
 		const nameEntry = entries.findLast((e) => e.type === "session_info");
 		// A fork copies one path; it can retain state but omit the old name entry.
 		if (!state.paused && !nameEntry && state.lastAutoNameId && !entries.some((e) => e.id === state.lastAutoNameId)) {
-			state = { version: 1, paused: false, nextTurn: 4 };
+			state = { version: 1, paused: false, nextTurn: FIRST_UPDATE_TURN };
 			save(state);
 		}
 		// The entry ID also detects /name with the same text or a cleared name.
@@ -170,7 +110,7 @@ export default function autoSessionName(pi: ExtensionAPI) {
 			const afterCompaction = compaction !== undefined && entries.findIndex((e) => e.id === compaction.id)
 				> entries.findIndex((e) => e.id === state.lastCompactionId);
 			if (state.lastAutoTitle && !afterCompaction && turns < state.nextTurn) return;
-			const conversation = titleContext(branch, !state.lastAutoTitle, afterCompaction);
+			const conversation = contextOf(branch, !state.lastAutoTitle, afterCompaction);
 			if (!conversation) return;
 			const sessionId = ctx.sessionManager.getSessionId();
 			const previousName = pi.getSessionName();

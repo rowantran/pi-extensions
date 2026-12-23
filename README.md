@@ -632,9 +632,10 @@ session name, in the theme's `customMessageLabel` color.
 
 `roam/` has the parts of this setup that make sense in [Pi Roam](https://pi.dev/roam), Pi's web app. Pi Roam loads the
 folders that `chord.plugins` in `package.json` names, and Pi loads the extensions that `pi.extensions` names, so neither
-loads the other's. They share plain code such as `slack-bot/` and `slack-watch/`.
+loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` and `session-name/`.
 
-- [`roam/personal`](roam/personal/README.md): the 400K context window, the terminal look and footer, notifications.
+- [`roam/personal`](roam/personal/README.md): the 400K context window, the terminal look and footer,
+  automatic session titles, notifications.
 - [`roam/slack`](roam/slack/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
 
 Name the repository in `~/.config/pi/server/default/pi.json`:

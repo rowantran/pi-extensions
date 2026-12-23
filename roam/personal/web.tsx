@@ -6,7 +6,8 @@ import { Footer } from "./footer.tsx";
 import { messages } from "./messages.ts";
 import { Notifications, TurnOn } from "./notifications.tsx";
 import { NextSession, PreviousSession, SessionKeys } from "./session-keys.tsx";
-import { ScreenTitle, SessionTitle } from "./session-title.tsx";
+import { ScreenTitle, SessionTitle, TabTitle } from "./session-title.tsx";
+import { ShowSidebar } from "./show-sidebar.tsx";
 import "./theme.css";
 import "./look.css";
 
@@ -16,6 +17,6 @@ export default defineFacet((_host, self) => {
 		componentOf(CodingScreenTitle, ScreenTitle, { replaces: true }),
 	]);
 	for (const each of [TurnOn, PreviousSession, NextSession]) command(self, each);
-	for (const each of [Notifications, SessionKeys, SessionTitle]) pageHold(self, each);
+	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle, ShowSidebar]) pageHold(self, each);
 	self.contribute(Translations, messages.translations);
 });

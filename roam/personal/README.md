@@ -14,9 +14,17 @@
     Git branch, then the cost with the subagents' (`worker.ts` reads it), split into main and subagents while pointed
     at. Each still opens Pi Roam's own menu or details.
   - `session-title.tsx` shows the session's name in the top bar, bold in the accent color, whether the sidebar shows or
-    not.
+    not. The browser's tab reads "<session> -- Pi Roam".
+  - A collapsed sidebar takes no room, as on a phone. A button in the top bar shows it again (`show-sidebar.tsx`), and
+    so do the keys of Pi Roam's Show sidebar command.
   - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
   - Berkeley Mono comes from the device's installed fonts; a device without it uses its own monospace font.
+- **Automatic session titles** (`session-naming-worker.ts`), as the CLI's `auto-session-name.ts` makes them: after the
+  first run, at your turns 4, 8, 16 and so on, and after the run that follows a compaction. Both read
+  `~/.pi/agent/auto-session-name.json` (the model, or `"enabled": false`) and share `session-name/title.ts`.
+  - A name you or an agent chose is never replaced. A session that still has Pi Roam's name, its first message, gets a
+    title at the end of its next run.
+  - Failures are in the server's log, as `rowan.personal: naming a session`.
 - **Notifications** when a session finishes while the app is in the background. Run "Turn on notifications" from the
   command menu once per browser. The app must be open.
 - **Previous session** and **Next session** commands (`session-keys.tsx`), in the sidebar's order. They have no default

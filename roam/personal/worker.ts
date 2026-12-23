@@ -1,5 +1,6 @@
-// What a session cost, for the footer, on the session's worker: Durable keeps each conversation's spend, and a
-// subagent is a conversation of the session with a name in its settings (an archived one too).
+// On a session's worker: its automatic title (`session-naming-worker.ts`), and what it cost, for the footer. Durable
+// keeps each conversation's spend, and a subagent is a conversation of the session with a name in its settings (an
+// archived one too).
 
 import { defineFacet, until } from "@earendil-works/pi-roam/v1";
 import { conversationId } from "@earendil-works/pi-roam/v1/harness";
@@ -7,11 +8,13 @@ import { admitBySessionAccess, UsageDoc } from "@earendil-works/pi-roam/v1/worke
 import { SessionHarness, SessionSettings } from "@earendil-works/pi-roam/v1/worker/harness";
 import { SessionCost } from "./contract.ts";
 import { costOf } from "./cost.ts";
+import { serveSessionNaming } from "./session-naming-worker.ts";
 
 /** How often the cost is read again while a page shows it. */
 const COST_MS = 2_000;
 
 export default defineFacet((host) => {
+	serveSessionNaming(host);
 	host.serve(
 		SessionCost,
 		({ conversation }, _principal, _admitted, self) => {

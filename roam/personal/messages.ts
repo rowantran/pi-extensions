@@ -7,5 +7,6 @@ export const messages = personalPlugin.messages({
 		failed: "Failed",
 		previousSession: "Previous session",
 		nextSession: "Next session",
+		showSidebar: "Show sidebar",
 	},
 });

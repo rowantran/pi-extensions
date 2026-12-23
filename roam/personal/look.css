@@ -97,6 +97,22 @@
 	color: var(--terminal-dim);
 }
 
+/* A collapsed sidebar takes no room, as on a phone. It stays on the page: it keeps its scroll position, and Previous and
+ * Next session read their order from its rows. */
+[data-coding-sidebar][data-collapsed] {
+	inline-size: 0 !important;
+	min-inline-size: 0 !important;
+	padding: 0 !important;
+	border: 0 !important;
+	overflow: hidden !important;
+	visibility: hidden;
+}
+
+/* The top bar's Show sidebar button, only then. */
+:root:not(:has([data-coding-sidebar][data-collapsed])) [data-title-bar-item]:has([data-show-sidebar]) {
+	display: none;
+}
+
 /* The conversation's column, wider than Pi Roam's 48rem, with paragraphs as wide as it. */
 [class*="column_column"] {
 	--semantic-dimension-size-max-width-content-medium: 60rem;
