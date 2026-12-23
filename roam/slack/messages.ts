@@ -9,7 +9,7 @@ export const messages = slackPlugin.messages({
 		watching: "Watched threads",
 		none: "No session watches a thread. Ask an agent to watch one.",
 		stop: "Stop watching",
-		open: "Open in Slack",
+		open: (what: string) => `Slack: ${what}, open in Slack`,
 		listenerDown: (problem: string) => `Replies aren't arriving: ${problem}.`,
 		accountTitle: "Slack MCP",
 		tickReadAccount: "See whether Slack is signed in",
@@ -33,6 +33,7 @@ export const messages = slackPlugin.messages({
 		noSecret: "The Slack client's secret couldn't be read: the clientSecret in ~/.pi/agent/mcp.json gave nothing.",
 		exchangeFailed: "Slack's answer had no token in it. Start again.",
 		exchangeRefused: (code: string) => `Slack refused the sign-in (${code}). Start again.`,
-		chip: (what: string) => `Slack: ${what}`,
+		slack: "Slack",
+		threads: (count: number) => `${count} threads`,
 	},
 });

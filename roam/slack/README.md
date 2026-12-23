@@ -5,8 +5,10 @@ nobody has it open. The Roam side of the CLI's `slack-bot.ts` and `slack-watch/`
 
 - **For agents** (`rowan__slack__bot`): `send`, `channels`, `watch`, `unwatch`. While a session watches a thread, its
   prompt says who may direct it: only replies Rowan typed; everyone else is external.
-- **For people:** Settings → Slack bot lists the watched threads and stops one. A watching session's composer shows
-  `Slack: #channel`, which opens the thread.
+- **For people:** Settings → Slack bot lists the watched threads and stops one. A watching session shows
+  `Slack · #channel` beside Subagents above the message box, which opens the thread. Pi Roam has no place for a plugin
+  there: `watching.tsx` finds the row by Pi Roam's own names (`coding_dockLine`, `coding_conversation`,
+  `data-subagents-bar`), so check it after an update.
 - **Needs** the `pi-slack-listener` service (`slack-watch/listener/install.sh`), which reads Slack for the CLI and Roam
   alike, and the bot's token in the OS credential store.
 

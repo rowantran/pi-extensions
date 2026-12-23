@@ -1,4 +1,5 @@
-// The Slack bot on the page: its Settings (every watched thread) and a mark in the composer of a session that watches.
+// The Slack bot on the page: its Settings (every watched thread) and the thread a session watches, above
+// its message box.
 
 import { Button, Stack, Text } from "@earendil-works/elanor-react";
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
@@ -10,15 +11,14 @@ import {
 	thingPage,
 	useAction,
 	useMessages,
-	useThing,
-	useThings,
 	ValueRow,
 } from "@earendil-works/pi-roam/v1/web";
-import { type ComposerButtonProps, composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
+import { composerPart } from "@earendil-works/pi-roam/v1/web/transcript";
 import { AccountSettings } from "./account.tsx";
-import { SlackAccount, SlackBot, type Watch } from "./contract.ts";
+import { SlackAccount, SlackBot } from "./contract.ts";
 import { messages } from "./messages.ts";
 import { slackPlugin } from "./plugin.ts";
+import { Watching } from "./watching.tsx";
 
 const READ = ["watches", "problem"] as const;
 
@@ -69,29 +69,5 @@ function Settings({ held, readOnly }: ThingSettingsProps<typeof SlackBot, typeof
 			))}
 			<ErrorLine text={action.error ?? (problem === null ? undefined : t("listenerDown", problem))} />
 		</Stack>
-	);
-}
-
-type BotThing = Parameters<typeof useThing<typeof SlackBot>>[2];
-
-function Watching({ where }: ComposerButtonProps) {
-	const things = useThings(where.workspace, { kind: SlackBot });
-	const thing = things.kind === "ready" ? things.rows.at(-1)?.thing : undefined;
-	if (thing === undefined || where.session === undefined) return null;
-	return <WatchingOf where={where} thing={thing as BotThing} />;
-}
-
-function WatchingOf({ where, thing }: Pick<ComposerButtonProps, "where"> & { readonly thing: BotThing }) {
-	const { t } = useMessages(messages);
-	const hold = useThing(SlackBot, where.workspace, thing, READ);
-	if (hold.kind !== "ready") return null;
-	const watches: readonly Watch[] = hold.held.data.watches.filter((watch) => watch.session === where.session);
-	const first = watches[0];
-	if (first === undefined) return null;
-	const open = () => window.open(first.permalink, "_blank", "noopener");
-	return (
-		<Button aria-label={t("open")} disabled={first.permalink === ""} hierarchy="tertiary" onClick={open}>
-			{t("chip", watches.length === 1 ? first.channelName : String(watches.length))}
-		</Button>
 	);
 }

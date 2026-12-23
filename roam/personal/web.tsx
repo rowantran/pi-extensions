@@ -5,6 +5,7 @@ import { ComposerFooterView, SenderLine } from "@earendil-works/pi-roam/v1/web/t
 import { FirefoxLinks } from "./firefox-links.tsx";
 import { Footer } from "./footer.tsx";
 import { messages } from "./messages.ts";
+import { NoFocusZoom } from "./no-focus-zoom.ts";
 import { Notifications, TurnOn } from "./notifications.tsx";
 import { personalPlugin } from "./plugin.ts";
 import { SenderLineView } from "./sender-line.tsx";
@@ -24,6 +25,6 @@ export default defineFacet((_host, self) => {
 		{ slot: "header", part: personalPlugin.id("show-sidebar"), order: 100, component: ShowSidebar },
 	]);
 	for (const each of [TurnOn, PreviousSession, NextSession]) command(self, each);
-	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle, FirefoxLinks]) pageHold(self, each);
+	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle, FirefoxLinks, NoFocusZoom]) pageHold(self, each);
 	self.contribute(Translations, messages.translations);
 });
