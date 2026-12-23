@@ -1,9 +1,10 @@
 import { hostname } from "node:os";
 import { type Api, defineFacet, type Model, plugin } from "@earendil-works/pi-roam/v1";
-import { admitOwner, serveSelections } from "@earendil-works/pi-roam/v1/server";
+import { admitOwner, PageHeadScripts, serveSelections } from "@earendil-works/pi-roam/v1/server";
 import { branchOf } from "./branch.ts";
 import { withWindow } from "./context-window.ts";
 import { FolderFacts, RecentSessions } from "./contract.ts";
+import { PASTE_SIGN_IN } from "./paste-sign-in.ts";
 
 type ModelAdjustment = (model: Model<Api>) => Model<Api>;
 
@@ -32,4 +33,5 @@ export default defineFacet((host, self) => {
 		{ admit: admitOwner },
 	);
 	self.contribute(ModelAdjustments, withWindow);
+	self.contribute(PageHeadScripts, { source: PASTE_SIGN_IN, when: "signedOut" });
 });
