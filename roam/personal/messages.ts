@@ -16,5 +16,11 @@ export const messages = personalPlugin.messages({
 		subagentWrote: (name: string) => `${name} sent a message`,
 		openSubagent: (name: string) => `Open ${name}`,
 		openTab: "Open tab",
+		startedSubagent: "Started a subagent",
+		startedNamed: (name: string) => `Started subagent ${name}`,
+		startingSubagent: "Starting a subagent",
+		startingNamed: (name: string) => `Starting subagent ${name}`,
+		startedCount: (count: number, place: "first" | "later") =>
+			`${place === "first" ? "Started" : "started"} ${count === 1 ? "a subagent" : `${count} subagents`}`,
 	},
 });

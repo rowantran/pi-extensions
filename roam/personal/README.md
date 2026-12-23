@@ -21,6 +21,10 @@
     (`sender-line.tsx`). A failed or stopped one is colored. It still ends the block of work before it: Pi Roam has no
     way for a plugin to put it inside. The file also redraws Pi Roam's other sender lines, so compare it with
     `plugins/transcript/message-sender.tsx` after an update.
+  - Starting a subagent is a step in the block of work around it, not a box of its own (`spawn-card.ts`). When a script
+    starts it, the block says "Ran a script"; press it to see the start among the script's calls. The bar above the
+    message box lists the subagents and opens their tabs. This works because Pi Roam keeps the first card of a tool by
+    plugin folder, and `roam/personal` comes before its `subagents`, so check it after an update.
   - With the system's reduced motion on, a message shows as it arrives. Pi Roam's own keeps it unseen until all of it is
     there. This overrides Elanor's `elanor-reveal-hidden` highlight and `data-reveal` marks, so check it after an update.
   - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
