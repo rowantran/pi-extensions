@@ -10,9 +10,9 @@
     a phone keeps all of Pi Roam's sizes. The conversation is up to 960px wide. Some selectors match parts of Pi
     Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`, `message-module_toggle`), so check them after an
     update: a miss only loses that styling.
-  - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, host, folder and
-    Git branch, then the cost with the subagents' (`worker.ts` reads it), split into main and subagents while pointed
-    at. Each still opens Pi Roam's own menu or details.
+  - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, Isara's `⚡ fast`
+    while requests use fast mode, host, folder and Git branch, then the cost with the subagents' (`worker.ts` reads
+    it), split into main and subagents while pointed at. Each still opens Pi Roam's own menu or details.
   - `session-title.tsx` shows the session's name in the top bar, bold in the accent color, whether the sidebar shows or
     not. The browser's tab reads "<session> -- Pi Roam".
   - A collapsed sidebar takes no room, as on a phone. A button at the top left shows it again (`show-sidebar.tsx`), and
