@@ -8,8 +8,8 @@
   - `look.css` has the sizes and says which part gets which color. Text is 14px in cells of 8px by 18.5px on a
     computer, measured on a Ghostty screenshot. A window under 768px gets Pi Roam's phone layout, with a 12px footer;
     a phone keeps all of Pi Roam's sizes. The conversation is up to 960px wide. Some selectors match parts of Pi
-    Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`), so check them after an update: a miss only
-    loses that styling.
+    Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`, `message-module_toggle`), so check them after an
+    update: a miss only loses that styling.
   - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, host, folder and
     Git branch, then the cost with the subagents' (`worker.ts` reads it), split into main and subagents while pointed
     at. Each still opens Pi Roam's own menu or details.
@@ -17,6 +17,10 @@
     not. The browser's tab reads "<session> -- Pi Roam".
   - A collapsed sidebar takes no room, as on a phone. A button at the top left shows it again (`show-sidebar.tsx`), and
     so do the keys of Pi Roam's Show sidebar command.
+  - A subagent's message to its session's agent is one line, such as "↳ reviewer reported", until pressed
+    (`sender-line.tsx`). A failed or stopped one is colored. It still ends the block of work before it: Pi Roam has no
+    way for a plugin to put it inside. The file also redraws Pi Roam's other sender lines, so compare it with
+    `plugins/transcript/message-sender.tsx` after an update.
   - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
   - Berkeley Mono comes from the device's installed fonts; a device without it uses its own monospace font.
 - **Automatic session titles** (`session-naming-worker.ts`), as the CLI's `auto-session-name.ts` makes them: after the

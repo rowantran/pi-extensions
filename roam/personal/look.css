@@ -155,6 +155,89 @@ article[data-transcript-user] [class*="rows_saidText"] {
 	flex: 1;
 }
 
+/* A subagent's message (sender-line.tsx): one quiet line until pressed. */
+[data-transcript-sender]:has(> [data-subagent-line]) {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 2ch;
+}
+
+[data-subagent-line],
+[data-subagent-open] {
+	border: 0;
+	padding: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+[data-subagent-line] {
+	display: flex;
+	align-items: center;
+	gap: 1ch;
+	min-inline-size: 0;
+	color: var(--terminal-dim);
+}
+
+[data-subagent-line="failed"] {
+	color: var(--terminal-error);
+}
+
+[data-subagent-line="stopped"] {
+	color: var(--terminal-warning);
+}
+
+[data-subagent-words] {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+[data-subagent-line] > svg {
+	flex: none;
+	inline-size: 1em;
+	block-size: 1em;
+}
+
+[data-subagent-line][aria-expanded="true"] > svg {
+	rotate: 90deg;
+}
+
+[data-subagent-open] {
+	flex: none;
+}
+
+:is([data-subagent-line], [data-subagent-open]):hover {
+	text-decoration: underline;
+}
+
+article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-line][aria-expanded="false"]) {
+	background: none;
+	padding: 0;
+}
+
+[class*="rows_bubble"]:has(> * > [data-subagent-line][aria-expanded="false"]) > :not([data-transcript-sender]) {
+	display: none;
+}
+
+/* Room for a finger. */
+@media not (pointer: fine) {
+	[data-subagent-line][aria-expanded="false"] {
+		block-size: var(--semantic-dimension-size-large);
+	}
+}
+
+/* Pressed, all of it: no second "Show more". */
+[class*="rows_bubble"]:has(> * > [data-subagent-line]) > [data-transcript-agent-output][data-transcript-agent-output] {
+	max-block-size: none;
+	mask-image: none;
+}
+
+[class*="rows_bubble"]:has(> * > [data-subagent-line]) > [class*="message-module_toggle"] {
+	display: none;
+}
+
 /* Tool calls: the verb and the finished group's summary in the tool color, the counts and times dim. */
 [data-transcript-activity],
 [data-transcript-step] [class*="rows_verb"],
