@@ -15,7 +15,7 @@
     at. Each still opens Pi Roam's own menu or details.
   - `session-title.tsx` shows the session's name in the top bar, bold in the accent color, whether the sidebar shows or
     not. The browser's tab reads "<session> -- Pi Roam".
-  - A collapsed sidebar takes no room, as on a phone. A button in the top bar shows it again (`show-sidebar.tsx`), and
+  - A collapsed sidebar takes no room, as on a phone. A button at the top left shows it again (`show-sidebar.tsx`), and
     so do the keys of Pi Roam's Show sidebar command.
   - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
   - Berkeley Mono comes from the device's installed fonts; a device without it uses its own monospace font.

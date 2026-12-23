@@ -108,8 +108,20 @@
 	visibility: hidden;
 }
 
-/* The top bar's Show sidebar button, only then. */
-:root:not(:has([data-coding-sidebar][data-collapsed])) [data-title-bar-item]:has([data-show-sidebar]) {
+/* The Show sidebar button at the top left, only then. */
+[data-show-sidebar-corner] {
+	position: fixed;
+	inset-block-start: 0;
+	left: var(--titlebar-area-x, 0px);
+	z-index: 1;
+	display: flex;
+	align-items: center;
+	block-size: var(--titlebar-area-height, var(--semantic-dimension-size-large));
+	padding-inline-start: 8px;
+}
+
+:root:not(:has([data-coding-sidebar][data-collapsed]))
+	:is([data-show-sidebar-corner], [data-title-bar-item]:has([data-show-sidebar])) {
 	display: none;
 }
 

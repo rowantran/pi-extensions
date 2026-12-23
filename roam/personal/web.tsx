@@ -1,10 +1,11 @@
 import { defineFacet, Translations } from "@earendil-works/pi-roam/v1";
 import { Components, command, componentOf, pageHold } from "@earendil-works/pi-roam/v1/web";
-import { CodingScreenTitle } from "@earendil-works/pi-roam/v1/web/coding";
+import { CodingRailSections, CodingScreenTitle } from "@earendil-works/pi-roam/v1/web/coding";
 import { ComposerFooterView } from "@earendil-works/pi-roam/v1/web/transcript";
 import { Footer } from "./footer.tsx";
 import { messages } from "./messages.ts";
 import { Notifications, TurnOn } from "./notifications.tsx";
+import { personalPlugin } from "./plugin.ts";
 import { NextSession, PreviousSession, SessionKeys } from "./session-keys.tsx";
 import { ScreenTitle, SessionTitle, TabTitle } from "./session-title.tsx";
 import { ShowSidebar } from "./show-sidebar.tsx";
@@ -16,7 +17,10 @@ export default defineFacet((_host, self) => {
 		componentOf(ComposerFooterView, Footer, { replaces: true }),
 		componentOf(CodingScreenTitle, ScreenTitle, { replaces: true }),
 	]);
+	self.contribute(CodingRailSections, [
+		{ slot: "header", part: personalPlugin.id("show-sidebar"), order: 100, component: ShowSidebar },
+	]);
 	for (const each of [TurnOn, PreviousSession, NextSession]) command(self, each);
-	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle, ShowSidebar]) pageHold(self, each);
+	for (const each of [Notifications, SessionKeys, SessionTitle, TabTitle]) pageHold(self, each);
 	self.contribute(Translations, messages.translations);
 });
