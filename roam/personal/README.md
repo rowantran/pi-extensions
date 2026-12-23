@@ -21,6 +21,8 @@
     (`sender-line.tsx`). A failed or stopped one is colored. It still ends the block of work before it: Pi Roam has no
     way for a plugin to put it inside. The file also redraws Pi Roam's other sender lines, so compare it with
     `plugins/transcript/message-sender.tsx` after an update.
+  - With the system's reduced motion on, a message shows as it arrives. Pi Roam's own keeps it unseen until all of it is
+    there. This overrides Elanor's `elanor-reveal-hidden` highlight and `data-reveal` marks, so check it after an update.
   - Letters are as thick as Ghostty's with `font-thicken-strength = 64`, by a stroke in `look.css`.
   - Berkeley Mono comes from the device's installed fonts; a device without it uses its own monospace font.
 - **Automatic session titles** (`session-naming-worker.ts`), as the CLI's `auto-session-name.ts` makes them: after the

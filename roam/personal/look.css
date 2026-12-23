@@ -271,6 +271,22 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 	color: var(--terminal-dim);
 }
 
+/* With reduced motion, a message shows as it arrives. Pi Roam's own (Elanor's TextReveal) keeps it unseen until the whole
+ * message is there: a sentence before a long tool call left an empty block until the call was written. */
+@media (prefers-reduced-motion: reduce) {
+	::highlight(elanor-reveal-hidden) {
+		color: revert;
+	}
+
+	[data-revealing] :is([data-reveal="whole"], [data-reveal="with-next"]) {
+		opacity: 1;
+	}
+
+	[data-revealing] tr[data-reveal="whole"] {
+		visibility: visible;
+	}
+}
+
 /* Markdown, as the CLI's theme draws it. */
 [data-transcript-markdown] :is(h1, h2, h3, h4, h5, h6) {
 	color: var(--terminal-heading);
