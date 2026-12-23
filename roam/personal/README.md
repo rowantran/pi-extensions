@@ -24,3 +24,6 @@
   (`data-coding-row`), so check it after an update.
   - Firefox keeps its own tab keys on a Mac: Cmd+Shift+[ and ], Cmd+Option with an arrow, Ctrl+Tab.
   - The message box takes Cmd+B, Cmd+I and Cmd+U.
+- **A field for a sign-in link** on the signed-out page (`paste-sign-in.ts`), for an iPhone's home screen app: it shares
+  no sign-in with Safari, and iOS opens links in Safari. Paste the link from `pi-roam`, or from Your settings → Sign-ins
+  and security → Sign in another device.
