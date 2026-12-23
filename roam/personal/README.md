@@ -5,9 +5,9 @@
 - **Terminal look:** the CLI's colors and Ghostty's text, in light and dark.
   - `theme.css` has every color. `theme.py` writes it from the CLI's themes in `~/.pi/agent/themes`; run it after
     changing one.
-  - `look.css` has the sizes and says which part gets which color. Text is 14px in cells of 8px by 18.5px on a
-    computer, measured on a Ghostty screenshot. A window under 768px gets Pi Roam's phone layout, with a 12px footer;
-    a phone keeps all of Pi Roam's sizes. The conversation is up to 960px wide. Some selectors match parts of Pi
+  - `look.css` has the sizes and says which part gets which color. Text is 14px on lines of 18.5px, measured
+    on a Ghostty screenshot, on a phone too; on a computer each character is 8px wide. A phone, or a window under
+    768px, has a 12px footer. `no-focus-zoom.ts` stops an iPhone from zooming in on text that small. The conversation is up to 960px wide. Some selectors match parts of Pi
     Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`, `message-module_toggle`), so check them after an
     update: a miss only loses that styling.
   - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, Isara's `⚡ fast`

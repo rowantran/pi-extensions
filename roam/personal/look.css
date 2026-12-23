@@ -18,49 +18,58 @@
 
 }
 
-/* One text size, on a computer. In a window narrow enough for Pi Roam's phone layout, the smallest text (the footer) is
- * that layout's 12px. A phone keeps all of Pi Roam's sizes, made to read and to press there. In rem, so Bigger text and
- * Smaller text still work. */
-@media (pointer: fine) {
+/* One text size, on every device. In a window narrow enough for Pi Roam's phone layout, the smallest text (the footer) is
+ * that layout's 12px. In rem, so Bigger text and Smaller text still work. */
+:root:root {
+	--terminal-size: 0.875rem;
+	--terminal-size-small: 0.875rem;
+	--terminal-line: calc(1.3214 * var(--terminal-size));
+	--primitive-dimension-font-size-200: var(--terminal-size-small);
+	--primitive-dimension-font-size-300: var(--terminal-size);
+	--primitive-dimension-font-size-400: var(--terminal-size);
+	--primitive-dimension-font-size-500: var(--terminal-size);
+	--primitive-dimension-font-size-600: var(--terminal-size);
+	--primitive-dimension-font-size-700: var(--terminal-size);
+	--primitive-dimension-font-size-800: var(--terminal-size);
+	--primitive-dimension-font-size-900: var(--terminal-size);
+	--primitive-dimension-font-size-1000: var(--terminal-size);
+	--primitive-number-line-height-200: 1.3214;
+	--primitive-number-line-height-300: 1.3214;
+	--primitive-number-line-height-400: 1.3214;
+	--primitive-number-line-height-500: 1.3214;
+	--primitive-number-line-height-600: 1.3214;
+	--primitive-number-line-height-700: 1.3214;
+	--primitive-number-line-height-800: 1.3214;
+	--primitive-number-line-height-900: 1.3214;
+	--primitive-number-line-height-1000: 1.3214;
+	--semantic-dimension-space-flow-small: var(--terminal-line);
+	--semantic-dimension-space-flow-medium: var(--terminal-line);
+	--semantic-dimension-space-flow-large: var(--terminal-line);
+}
+
+@media (width < 48rem) {
 	:root:root {
-		--terminal-size: 0.875rem;
-		--terminal-size-small: 0.875rem;
-		--terminal-line: calc(1.3214 * var(--terminal-size));
-		--primitive-dimension-font-size-200: var(--terminal-size-small);
-		--primitive-dimension-font-size-300: var(--terminal-size);
-		--primitive-dimension-font-size-400: var(--terminal-size);
-		--primitive-dimension-font-size-500: var(--terminal-size);
-		--primitive-dimension-font-size-600: var(--terminal-size);
-		--primitive-dimension-font-size-700: var(--terminal-size);
-		--primitive-dimension-font-size-800: var(--terminal-size);
-		--primitive-dimension-font-size-900: var(--terminal-size);
-		--primitive-dimension-font-size-1000: var(--terminal-size);
-		--primitive-number-line-height-200: 1.3214;
-		--primitive-number-line-height-300: 1.3214;
-		--primitive-number-line-height-400: 1.3214;
-		--primitive-number-line-height-500: 1.3214;
-		--primitive-number-line-height-600: 1.3214;
-		--primitive-number-line-height-700: 1.3214;
-		--primitive-number-line-height-800: 1.3214;
-		--primitive-number-line-height-900: 1.3214;
-		--primitive-number-line-height-1000: 1.3214;
-		--semantic-dimension-space-flow-small: var(--terminal-line);
-		--semantic-dimension-space-flow-medium: var(--terminal-line);
-		--semantic-dimension-space-flow-large: var(--terminal-line);
+		--terminal-size-small: 0.75rem;
 	}
+}
 
-	@media (width < 48rem) {
-		:root:root {
-			--terminal-size-small: 0.75rem;
-		}
-	}
+body {
+	font-size: var(--terminal-size);
+}
 
+/* A list's items on lines one after another. */
+[data-transcript-markdown] li + li,
+[data-transcript-markdown] li > :is(ul, ol) {
+	margin-block-start: 0;
+}
+
+/* The drawing of the letters, measured on a Mac: a phone keeps its own. */
+@media (pointer: fine) {
 	/* Ghostty's font-thicken at strength 64. macOS widens each edge of a glyph by 0.0058em for a fill that dark, so a
 	 * stroke of twice that draws the same. The browser's own thickening is off: it depends on the screen. */
 	body {
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
-		font-size: var(--terminal-size);
 		-webkit-text-stroke: 0.0116em;
 	}
 
@@ -68,12 +77,6 @@
 	body,
 	body * {
 		letter-spacing: calc(4em / 7 - 1ch);
-	}
-
-	/* A list's items on lines one after another. */
-	[data-transcript-markdown] li + li,
-	[data-transcript-markdown] li > :is(ul, ol) {
-		margin-block-start: 0;
 	}
 }
 
@@ -524,7 +527,7 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 [data-cost-parts] {
 	order: 3;
 	color: var(--terminal-dim);
-	white-space: nowrap;
+	white-space: pre;
 }
 
 @media (hover: hover) {

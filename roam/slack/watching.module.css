@@ -1,0 +1,34 @@
+/* The watched thread beside Pi Roam's Subagents (watching.tsx), in the look of that one (`subagents.module.css`). */
+
+.watching {
+	display: flex;
+	min-inline-size: 0;
+	/* Without subagents this is the row itself, and hangs out with the message box as theirs does. */
+	margin-inline: calc(-1 * var(--transcript-composer-hang-inset, 0px));
+	font: var(--semantic-typography-ui-secondary);
+}
+
+/* No room beside the subagents (a phone): a line above them, so theirs stays where it is. */
+[data-subagents-bar]:has(> .watching) {
+	flex-wrap: wrap-reverse;
+	gap: var(--semantic-dimension-space-gap-small);
+}
+
+[data-subagents-bar] > .watching {
+	margin-inline: 0;
+}
+
+.chip {
+	max-inline-size: 100%;
+	border-radius: var(--semantic-dimension-radius-small);
+	font: var(--semantic-typography-ui-secondary);
+}
+
+.thread {
+	color: var(--semantic-color-text-secondary);
+}
+
+.thread::before {
+	content: "·" / "";
+	padding-inline: var(--semantic-dimension-space-gap-x-small);
+}
