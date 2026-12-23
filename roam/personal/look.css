@@ -18,17 +18,16 @@
 
 }
 
-/* One text size, on a computer. In a window narrow enough for Pi Roam's phone layout, text is a step larger and the
- * smallest a step smaller, half of what that layout asks. A phone keeps Pi Roam's sizes, made to read and to press
- * there. In rem, so Bigger text and Smaller text still work. */
+/* One text size, on a computer. In a window narrow enough for Pi Roam's phone layout, the smallest text (the footer) is
+ * that layout's 12px. A phone keeps all of Pi Roam's sizes, made to read and to press there. In rem, so Bigger text and
+ * Smaller text still work. */
 @media (pointer: fine) {
 	:root:root {
 		--terminal-size: 0.875rem;
-		--terminal-size-note: 0.875rem;
 		--terminal-size-small: 0.875rem;
 		--terminal-line: calc(1.3214 * var(--terminal-size));
 		--primitive-dimension-font-size-200: var(--terminal-size-small);
-		--primitive-dimension-font-size-300: var(--terminal-size-note);
+		--primitive-dimension-font-size-300: var(--terminal-size);
 		--primitive-dimension-font-size-400: var(--terminal-size);
 		--primitive-dimension-font-size-500: var(--terminal-size);
 		--primitive-dimension-font-size-600: var(--terminal-size);
@@ -52,8 +51,7 @@
 
 	@media (width < 48rem) {
 		:root:root {
-			--terminal-size: 0.9375rem;
-			--terminal-size-small: 0.8125rem;
+			--terminal-size-small: 0.75rem;
 		}
 	}
 

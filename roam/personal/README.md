@@ -6,10 +6,10 @@
   - `theme.css` has every color. `theme.py` writes it from the CLI's themes in `~/.pi/agent/themes`; run it after
     changing one.
   - `look.css` has the sizes and says which part gets which color. Text is 14px in cells of 8px by 18.5px on a
-    computer, measured on a Ghostty screenshot. A window under 768px gets Pi Roam's phone layout, with 15px text and a
-    13px footer; a phone keeps Pi Roam's 16px and 12px. The conversation is up to 960px wide. Some selectors match
-    parts of Pi Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`), so check them after an update: a
-    miss only loses that styling.
+    computer, measured on a Ghostty screenshot. A window under 768px gets Pi Roam's phone layout, with a 12px footer;
+    a phone keeps all of Pi Roam's sizes. The conversation is up to 960px wide. Some selectors match parts of Pi
+    Roam's own class names (`rows_verb`, `rows_bubble`, `column_column`), so check them after an update: a miss only
+    loses that styling.
   - `footer.tsx` is the CLI's footer under the composer: model, thinking, context window, context left, host, folder and
     Git branch, then the cost with the subagents' (`worker.ts` reads it), split into main and subagents while pointed
     at. Each still opens Pi Roam's own menu or details.
