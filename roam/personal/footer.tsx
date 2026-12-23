@@ -1,6 +1,6 @@
 // The composer's footer as the CLI's (its codex-footer.ts), without the session's name, which the sidebar shows:
 //
-//   claude-opus-5-6 high (400k ctx) · 74% left ·  rowan-v2-dev · ~/workplace/isara (main)
+//   claude-opus-5-5 high (400k ctx) · ⚡ fast · 74% left ·  rowan-v2-dev · ~/workplace/isara (main)
 //   $18.198
 //
 // The model, thinking, context, folder and cost stay Pi Roam's own controls, so each still opens what it opened. Where
@@ -9,8 +9,9 @@
 import type { SessionId } from "@earendil-works/pi-roam/v1";
 import type { ConversationKey } from "@earendil-works/pi-roam/v1/harness";
 import { ThisDevice } from "@earendil-works/pi-roam/v1/environments";
+import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
 import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
-import { useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
+import { plugin, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
 import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
@@ -19,6 +20,9 @@ import { type CSSProperties, cloneElement, isValidElement, type ReactElement, ty
 import { contextLeft, windowText } from "./context-left.ts";
 import { FolderFacts, SessionCost } from "./contract.ts";
 import { dollars } from "./cost.ts";
+
+/** The Isara plugin's `⚡ fast` (its `contract.web.ts`), by name: nothing while requests don't use fast mode. */
+const FastModeMark = plugin("isara.models").component<{ readonly where: MentionWhere }>("fast-mode-mark");
 
 /** What the page's `SessionLocation` element takes (`location`): `line` draws the folder's path, `icon` a computer. */
 type Where = { readonly session: SessionId; readonly conversation: ConversationKey; readonly look?: "line" | "icon" };
@@ -76,6 +80,9 @@ function Lines({
 			<span data-segment="model">
 				{pickers}
 				{size === undefined ? null : <span>({windowText(size)} ctx)</span>}
+			</span>
+			<span data-segment="fast">
+				<FastModeMark where={{ workspace: session, session, conversation }} />
 			</span>
 			{figures}
 			{machine === undefined ? null : (

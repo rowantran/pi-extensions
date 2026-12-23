@@ -399,6 +399,17 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 	color: var(--terminal-warning);
 }
 
+/* Isara's fast mode, in the CLI footer's own light red. The composer's mark of it, in a row above, gives way. */
+[data-terminal-footer] [data-segment="fast"],
+[data-terminal-footer] [data-segment="fast"] * {
+	color: #ff8787;
+}
+
+[data-terminal-footer] [data-segment="fast"]:empty,
+[data-composer-footer]:has([data-terminal-footer]) [data-isara-fast-mode] {
+	display: none !important;
+}
+
 /* The model by its id. */
 [data-terminal-footer][data-model-known] [data-providers-model-trigger] > * {
 	display: none;
