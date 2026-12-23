@@ -18,20 +18,23 @@
 
 }
 
-/* One text size, on a computer. A phone keeps Pi Roam's sizes, made to read and to press there. In rem, so Bigger text
- * and Smaller text still work. */
-@media (pointer: fine) and (width >= 48rem) {
+/* One text size, on a computer. In a window narrow enough for Pi Roam's phone layout, the smallest text (the footer) is
+ * that layout's 12px. A phone keeps all of Pi Roam's sizes, made to read and to press there. In rem, so Bigger text and
+ * Smaller text still work. */
+@media (pointer: fine) {
 	:root:root {
-		--terminal-line: 1.15625rem;
-		--primitive-dimension-font-size-200: 0.875rem;
-		--primitive-dimension-font-size-300: 0.875rem;
-		--primitive-dimension-font-size-400: 0.875rem;
-		--primitive-dimension-font-size-500: 0.875rem;
-		--primitive-dimension-font-size-600: 0.875rem;
-		--primitive-dimension-font-size-700: 0.875rem;
-		--primitive-dimension-font-size-800: 0.875rem;
-		--primitive-dimension-font-size-900: 0.875rem;
-		--primitive-dimension-font-size-1000: 0.875rem;
+		--terminal-size: 0.875rem;
+		--terminal-size-small: 0.875rem;
+		--terminal-line: calc(1.3214 * var(--terminal-size));
+		--primitive-dimension-font-size-200: var(--terminal-size-small);
+		--primitive-dimension-font-size-300: var(--terminal-size);
+		--primitive-dimension-font-size-400: var(--terminal-size);
+		--primitive-dimension-font-size-500: var(--terminal-size);
+		--primitive-dimension-font-size-600: var(--terminal-size);
+		--primitive-dimension-font-size-700: var(--terminal-size);
+		--primitive-dimension-font-size-800: var(--terminal-size);
+		--primitive-dimension-font-size-900: var(--terminal-size);
+		--primitive-dimension-font-size-1000: var(--terminal-size);
 		--primitive-number-line-height-200: 1.3214;
 		--primitive-number-line-height-300: 1.3214;
 		--primitive-number-line-height-400: 1.3214;
@@ -46,19 +49,25 @@
 		--semantic-dimension-space-flow-large: var(--terminal-line);
 	}
 
+	@media (width < 48rem) {
+		:root:root {
+			--terminal-size-small: 0.75rem;
+		}
+	}
+
 	/* Ghostty's font-thicken at strength 64. macOS widens each edge of a glyph by 0.0058em for a fill that dark, so a
 	 * stroke of twice that draws the same. The browser's own thickening is off: it depends on the screen. */
 	body {
 		-webkit-font-smoothing: antialiased;
 		-moz-osx-font-smoothing: grayscale;
-		font-size: 0.875rem;
+		font-size: var(--terminal-size);
 		-webkit-text-stroke: 0.0116em;
 	}
 
-	/* Every character as wide as Ghostty's cell, which it rounds to whole pixels. */
+	/* Every character as wide as Ghostty's cell: 8px for 14px of text, which it rounds to whole pixels. */
 	body,
 	body * {
-		letter-spacing: calc(0.5rem - 1ch);
+		letter-spacing: calc(4em / 7 - 1ch);
 	}
 
 	/* A list's items on lines one after another. */
@@ -86,6 +95,12 @@
 /* The account beside it, quiet. */
 [data-top-bar="row"] [data-account] {
 	color: var(--terminal-dim);
+}
+
+/* The conversation's column, wider than Pi Roam's 48rem, with paragraphs as wide as it. */
+[class*="column_column"] {
+	--semantic-dimension-size-max-width-content-medium: 60rem;
+	--semantic-dimension-size-max-width-text: 100%;
 }
 
 /* Messages: blocks across the column, as in the CLI: yours grey, the agent's replies purple-grey. */
