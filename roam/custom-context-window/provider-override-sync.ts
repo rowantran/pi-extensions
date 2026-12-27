@@ -3,7 +3,7 @@
 // compatible endpoints. The Isara plugin's models are adjusted by its ModelAdjustments hook (server.ts); provider
 // kinds with no configuration (Radius, for example) are left alone.
 //
-// The sync runs while any session's worker holds ModelWindows (the ModelProvider part's effect in worker.ts),
+// The sync runs while any session's worker holds ProviderOverrideSyncHandle (the ModelProvider part's effect in worker.ts),
 // checking each provider's models every few seconds. An override is set only when a model's effective context window
 // differs from windowOf's answer, so smaller limits and the plugin's own overrides stay, and a steady provider costs
 // no writes.
@@ -53,7 +53,7 @@ export function configurableKinds(): ReadonlyMap<string, ConfigurableKind> {
 }
 
 /** Keeps every configurable provider's models at the 400k rule while context is live (the sync object's life). */
-export async function syncModelWindows(runtime: ServerRuntime, context: Context): Promise<void> {
+export async function syncProviderOverrideSyncHandle(runtime: ServerRuntime, context: Context): Promise<void> {
 	const kinds = configurableKinds();
 	const reported = new Set<string>();
 	await runtime.host.root(async (root) => {

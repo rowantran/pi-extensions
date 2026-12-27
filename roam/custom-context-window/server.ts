@@ -4,8 +4,8 @@
 import { type Api, allow, constant, defineFacet, type Model, plugin } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { withWindow } from "./context-window.ts";
-import { ModelWindows, ModelWindowSync } from "./override-sync-contract.ts";
-import { syncModelWindows } from "./provider-override-sync.ts";
+import { ProviderOverrideSyncHandle, ProviderOverrideSync } from "./override-sync-contract.ts";
+import { syncProviderOverrideSyncHandle } from "./provider-override-sync.ts";
 
 type ModelAdjustment = (model: Model<Api>) => Model<Api>;
 
@@ -16,16 +16,16 @@ const ModelAdjustments = plugin("isara.models").registry<ModelAdjustment, readon
 
 export default defineFacet((host, self) => {
 	// Every configurable provider (pi-ai's built-in kinds, compatible endpoints): the 400k rule as contextWindow
-	// overrides, kept in step while a session's worker holds ModelWindows (worker.ts).
-	host.serve(ModelWindowSync, (_params, self) => {
+	// overrides, kept in step while a session's worker holds ProviderOverrideSyncHandle (worker.ts).
+	host.serve(ProviderOverrideSync, (_params, self) => {
 		const runtime = self.registry(ServerRuntime);
-		self.onLive((ctx) => syncModelWindows(runtime.value, ctx));
+		self.onLive((ctx) => syncProviderOverrideSyncHandle(runtime.value, ctx));
 		return { active: constant(true) };
 	});
 	host.serve(
-		ModelWindows,
+		ProviderOverrideSyncHandle,
 		(_params, _principal, _admitted, self) => {
-			const sync = self.get(ModelWindowSync, {});
+			const sync = self.get(ProviderOverrideSync, {});
 			return { active: self.derive([sync.active], ([active]) => active) };
 		},
 		{ admit: () => constant(allow({})) },
