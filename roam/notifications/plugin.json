@@ -1,7 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "rowan.notifications",
-	"version": "0.1.0",
-	"title": "Notifications",
-	"description": "Desktop notifications when a session finishes while the app is in the background."
-}

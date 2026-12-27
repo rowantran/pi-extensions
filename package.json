@@ -23,15 +23,15 @@
   },
   "chord": {
     "plugins": [
-      "roam/bell",
-      "roam/context-window",
-      "roam/firefox-links",
-      "roam/look",
-      "roam/notifications",
-      "roam/paste-sign-in",
-      "roam/session-keys",
-      "roam/session-naming",
-      "roam/slack"
+      "roam/auto-session-rename",
+      "roam/browser-tab-bell",
+      "roam/custom-context-window",
+      "roam/desktop-notifications",
+      "roam/look-and-feel",
+      "roam/open-links-in-firefox",
+      "roam/session-switch-hotkeys",
+      "roam/sign-in-link-field",
+      "roam/slack-bot"
     ]
   },
   "peerDependencies": {

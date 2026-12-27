@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { checked, isAutomatic, isDue, UNNAMED } from "../roam/session-naming/session-naming.ts";
+import { checked, isAutomatic, isDue, UNNAMED } from "../roam/auto-session-rename/session-naming.ts";
 import { titleContext } from "../session-name/title.ts";
 
 test("only Pi Roam's own name from the first message is replaced by a first title", () => {

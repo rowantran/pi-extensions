@@ -634,15 +634,15 @@ session name, in the theme's `customMessageLabel` color.
 folders that `chord.plugins` in `package.json` names, and Pi loads the extensions that `pi.extensions` names, so neither
 loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` and `session-name/`.
 
-- [`roam/bell`](roam/bell/README.md): the tab's bell and title.
-- [`roam/context-window`](roam/context-window/README.md): the 400K context window.
-- [`roam/firefox-links`](roam/firefox-links/README.md): links in Firefox from Chrome's app.
-- [`roam/look`](roam/look/README.md): the terminal look and footer.
-- [`roam/notifications`](roam/notifications/README.md): desktop notifications for finished sessions.
-- [`roam/paste-sign-in`](roam/paste-sign-in/README.md): a sign-in link field on the signed-out page.
-- [`roam/session-keys`](roam/session-keys/README.md): Previous session and Next session commands.
-- [`roam/session-naming`](roam/session-naming/README.md): automatic session titles.
-- [`roam/slack`](roam/slack/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
+- [`roam/auto-session-rename`](roam/auto-session-rename/README.md): automatic session titles.
+- [`roam/browser-tab-bell`](roam/browser-tab-bell/README.md): the browser tab's title and bell.
+- [`roam/custom-context-window`](roam/custom-context-window/README.md): the custom 400K context window.
+- [`roam/desktop-notifications`](roam/desktop-notifications/README.md): desktop notifications for finished sessions.
+- [`roam/look-and-feel`](roam/look-and-feel/README.md): the terminal look and footer.
+- [`roam/open-links-in-firefox`](roam/open-links-in-firefox/README.md): open external links in Firefox from Chrome's app.
+- [`roam/session-switch-hotkeys`](roam/session-switch-hotkeys/README.md): Previous session and Next session commands.
+- [`roam/sign-in-link-field`](roam/sign-in-link-field/README.md): a sign-in link field on the signed-out page.
+- [`roam/slack-bot`](roam/slack-bot/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
 
 Name the repository in `~/.config/pi/server/default/pi.json`:
 

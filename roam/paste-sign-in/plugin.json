@@ -1,7 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "rowan.paste-sign-in",
-	"version": "0.1.0",
-	"title": "Sign-in link field",
-	"description": "A field for a sign-in link on the signed-out page."
-}

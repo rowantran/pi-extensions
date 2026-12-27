@@ -1,7 +1,0 @@
-{
-	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
-	"name": "rowan.session-keys",
-	"version": "0.1.0",
-	"title": "Session keys",
-	"description": "Previous session and Next session commands in the sidebar's order."
-}

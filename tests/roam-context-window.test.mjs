@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { withWindow } from "../roam/context-window/context-window.ts";
+import { withWindow } from "../roam/custom-context-window/context-window.ts";
 
 const windowOf = (id, contextWindow, model) =>
 	withWindow({ id, contextWindow, ...(model === undefined ? {} : { isaraRoute: { model } }) }).contextWindow;
