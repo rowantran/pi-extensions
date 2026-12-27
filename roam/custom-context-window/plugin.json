@@ -3,5 +3,5 @@
 	"name": "rowan.custom-context-window",
 	"version": "0.1.0",
 	"title": "Custom context window",
-	"description": "A 400K context window for Claude, GPT and Gemini Neon models of the Isara provider."
+	"description": "A 400K context window on every model."
 }

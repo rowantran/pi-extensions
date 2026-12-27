@@ -2,20 +2,20 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 
 const WINDOW = 400_000;
 const GPT = /(?:^|[./:_-])gpt-(?!oss\b)/i;
-const OTHER = /(?:^|[./:_-])(?:claude-|gemini-[\d.]+-neon\b)/i;
 
 type ChatModel = { id: string; contextWindow: number; isaraRoute?: { model?: string } };
 
+/** The 400k rule: cap every larger window, and lift GPT's known 272k default; smaller limits stay. */
+export function windowOf(id: string, contextWindow: number, route?: string): number {
+	const gpt = GPT.test(route ?? id) || GPT.test(id);
+	return contextWindow > WINDOW || (gpt && contextWindow === 272_000) ? WINDOW : contextWindow;
+}
+
 function apply(model: ChatModel | undefined) {
-	if (!model || model.contextWindow === WINDOW) return;
+	if (!model) return;
 	// Isara aliases may not include the family name.
-	const id = model.isaraRoute?.model ?? model.id;
-	const gpt = GPT.test(id) || GPT.test(model.id);
-	if (!gpt && !OTHER.test(id) && !OTHER.test(model.id)) return;
-	// Only lift Pi's known GPT short-context default. Never expand other small windows.
-	if (model.contextWindow > WINDOW || (gpt && model.contextWindow === 272_000)) {
-		model.contextWindow = WINDOW;
-	}
+	const contextWindow = windowOf(model.id, model.contextWindow, model.isaraRoute?.model);
+	if (contextWindow !== model.contextWindow) model.contextWindow = contextWindow;
 }
 
 export default function contextWindow(pi: ExtensionAPI) {
