@@ -21,16 +21,22 @@ The machine-local Isara provider is intentionally excluded from this repository.
 
 ## Context windows
 
-`context-window.ts` sets a 400,000-token window for GPT, Claude, and Gemini
-Neon chat models across providers. It matches model IDs and Isara route names,
-not a fixed list of versions. It raises GPT's 272,000-token default and caps
-larger windows. Other smaller windows and GPT-OSS are unchanged.
+`context-window.ts` sets a 400,000-token window for every chat model across
+providers, whatever its family or GPT-OSS. It caps every window above 400,000
+and raises GPT's 272,000-token default (matched by model ID and Isara route
+name). Smaller windows are real limits and stay as they are.
 
 The policy runs at session start, on model selection, and on input after
 catalog refreshes. `pi --list-models` shows the original provider defaults
 because it does not start a session. With Pi's default 16,384-token reserve,
 automatic compaction starts above 383,616 tokens. This extension does not
 configure server-side compaction.
+
+The Pi Roam plugin (`roam/custom-context-window`) applies the same rule to Isara
+models via that plugin's `ModelAdjustments` and to every configurable model
+provider (pi-ai's built-in providers such as OpenRouter, Anthropic, OpenAI and
+Google, and compatible endpoints) through each model's context window override;
+see [`roam/custom-context-window/README.md`](roam/custom-context-window/README.md).
 
 ## Compact codemode
 
@@ -636,7 +642,7 @@ loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` an
 
 - [`roam/auto-session-rename`](roam/auto-session-rename/README.md): automatic session titles.
 - [`roam/browser-tab-bell`](roam/browser-tab-bell/README.md): the browser tab's title and bell.
-- [`roam/custom-context-window`](roam/custom-context-window/README.md): the custom 400K context window.
+- [`roam/custom-context-window`](roam/custom-context-window/README.md): the custom 400K context window on every model.
 - [`roam/desktop-notifications`](roam/desktop-notifications/README.md): desktop notifications for finished sessions.
 - [`roam/look-and-feel`](roam/look-and-feel/README.md): the terminal look and footer.
 - [`roam/open-links-in-firefox`](roam/open-links-in-firefox/README.md): open external links in Firefox from Chrome's app.

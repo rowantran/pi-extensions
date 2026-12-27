@@ -2,16 +2,16 @@
 
 const WINDOW = 400_000;
 const GPT = /(?:^|[./:_-])gpt-(?!oss\b)/i;
-const OTHER = /(?:^|[./:_-])(?:claude-|gemini-[\d.]+-neon\b)/i;
 
 type Windowed = { readonly id: string; readonly contextWindow: number; readonly isaraRoute?: { readonly model?: string } };
 
+/** The window for a model id or route: cap every larger window, and lift GPT's known 272k default; smaller limits stay. */
+export function windowOf(id: string, contextWindow: number, route?: string): number {
+	const gpt = GPT.test(route ?? id) || GPT.test(id);
+	return contextWindow > WINDOW || (gpt && contextWindow === 272_000) ? WINDOW : contextWindow;
+}
+
 export function withWindow<M extends Windowed>(model: M): M {
-	// Isara aliases may not include the family name.
-	const names = [model.isaraRoute?.model ?? model.id, model.id];
-	const gpt = names.some((name) => GPT.test(name));
-	if (!gpt && !names.some((name) => OTHER.test(name))) return model;
-	// Only GPT's known short-context default is lifted; other small windows are real limits.
-	const changes = model.contextWindow > WINDOW || (gpt && model.contextWindow === 272_000);
-	return changes ? { ...model, contextWindow: WINDOW } : model;
+	const contextWindow = windowOf(model.id, model.contextWindow, model.isaraRoute?.model);
+	return contextWindow === model.contextWindow ? model : { ...model, contextWindow };
 }

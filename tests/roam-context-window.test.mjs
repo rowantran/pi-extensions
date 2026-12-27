@@ -12,10 +12,12 @@ test("large models get 400k, by id or by the route behind an alias", () => {
 	assert.equal(windowOf("coding", 272_000, "openai/gpt-7"), 400_000);
 });
 
-test("smaller real limits and other models are left alone", () => {
+test("caps larger windows of every family and leaves smaller limits alone", () => {
 	assert.equal(windowOf("gpt-4o", 128_000), 128_000);
 	assert.equal(windowOf("claude-haiku", 200_000), 200_000);
 	assert.equal(windowOf("gemini-4-neon", 272_000), 272_000);
-	assert.equal(windowOf("gemini-4-argon", 1_048_576), 1_048_576);
-	assert.equal(windowOf("openai/gpt-oss-120b", 500_000), 500_000);
+	assert.equal(windowOf("other", 272_000), 272_000);
+	assert.equal(windowOf("gemini-4-argon", 1_048_576), 400_000);
+	assert.equal(windowOf("openai/gpt-oss-120b", 500_000), 400_000);
+	assert.equal(windowOf("grok-5", 1_000_000), 400_000);
 });

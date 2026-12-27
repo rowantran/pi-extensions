@@ -26,19 +26,25 @@ test("applies the window to selected, scoped and routed models across providers"
 	for (const model of [ctx.model, scoped, ...catalog]) assert.equal(model.contextWindow, 400_000, model.id);
 });
 
-test("leaves unrelated models and smaller windows alone without a selection", () => {
+test("caps every larger window whatever its family and leaves smaller limits alone", () => {
 	const { catalog, emit } = setup();
 	catalog.push(
 		{ id: "gpt-4o", contextWindow: 128_000 },
 		{ id: "claude-haiku", contextWindow: 200_000 },
 		{ id: "gemini-4-neon", contextWindow: 272_000 },
+		{ id: "other", contextWindow: 272_000 },
 		{ id: "gemini-4-argon", contextWindow: 1_048_576 },
 		{ id: "openai/gpt-oss-120b", contextWindow: 500_000 },
-		{ id: "other", contextWindow: 272_000 },
+		{ id: "some-other-model", contextWindow: 800_000 },
 	);
-	const original = structuredClone(catalog);
 	emit("session_start");
-	assert.deepEqual(catalog, original);
+	assert.equal(catalog[0].contextWindow, 128_000);
+	assert.equal(catalog[1].contextWindow, 200_000);
+	assert.equal(catalog[2].contextWindow, 272_000);
+	assert.equal(catalog[3].contextWindow, 272_000);
+	assert.equal(catalog[4].contextWindow, 400_000);
+	assert.equal(catalog[5].contextWindow, 400_000);
+	assert.equal(catalog[6].contextWindow, 400_000);
 });
 
 test("covers a model switch and new objects published by a catalog refresh", () => {
