@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { finished } from "../roam/personal/finished.ts";
+import { finished } from "../roam/shared/finished.ts";
 
 test("only a session seen working that stopped counts as finished", () => {
 	const before = new Map([["a", "working"], ["b", "working"], ["c", "idle"]]);

@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.session-naming",
+	"version": "0.1.0",
+	"title": "Session titles",
+	"description": "Automatic session titles, as the CLI's auto-session-name extension makes them."
+}

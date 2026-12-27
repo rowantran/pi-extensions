@@ -23,7 +23,14 @@
   },
   "chord": {
     "plugins": [
-      "roam/personal",
+      "roam/bell",
+      "roam/context-window",
+      "roam/firefox-links",
+      "roam/look",
+      "roam/notifications",
+      "roam/paste-sign-in",
+      "roam/session-keys",
+      "roam/session-naming",
       "roam/slack"
     ]
   },

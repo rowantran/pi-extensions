@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { contextLeft } from "../roam/personal/context-left.ts";
+import { contextLeft } from "../roam/look/context-left.ts";
 
 test("the context left is of the window less the compaction reserve", () => {
 	assert.deepEqual(contextLeft(undefined, 400_000), { text: "? left", level: "high" });

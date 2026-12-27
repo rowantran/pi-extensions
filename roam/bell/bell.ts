@@ -2,7 +2,7 @@
 // the AeroSpace workspace bar). The tab's title starts with "🔔 " while the session it shows needs a look: it asks you
 // something, or it finished while the window was in the background, until the window gets the focus.
 
-import type { Status } from "./finished.ts";
+import type { Status } from "../shared/finished.ts";
 
 /** What starts a ringing tab's title: Ghostty's bell marker. */
 export const BELL = "🔔 ";

@@ -1,38 +1,14 @@
-// The session's name in the top bar, as the CLI's footer has it: bold, in the accent color (look.css). Pi Roam names it
-// there only while the sidebar is hidden. A phone keeps Pi Roam's title, which has its place too. The browser's tab has
-// the name on both, after the bell while it rings (bell.ts).
+// The browser tab's title: "Pi Roam", after the shown session's name if there is one, after "🔔 " while the session
+// asks you something or finished while the window had no focus (bell.ts). Pi Roam itself never changes it.
 
 import { RequestInbox, type WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { SessionWorkspace } from "@earendil-works/pi-roam/v1/sessions";
-import { useAction, useHeld, useNarrowViewport, useWorkspace } from "@earendil-works/pi-roam/v1/web";
-import { TitleBarTitle } from "@earendil-works/pi-roam/v1/web/chrome";
-import type { CodingScreenTitleProps } from "@earendil-works/pi-roam/v1/web/coding";
-import { markOf, reasonOf, SessionMark } from "@earendil-works/pi-roam/v1/web/sessions";
+import { useAction, useHeld, useWorkspace } from "@earendil-works/pi-roam/v1/web";
+import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useRef, useState } from "react";
+import type { Status } from "../shared/finished.ts";
+import { useShownWorkspace } from "../shared/shown-workspace.ts";
 import { asksHere, finishedUnseen, tabTitle } from "./bell.ts";
-import type { Status } from "./finished.ts";
-import { useShownWorkspace } from "./shown-workspace.ts";
-
-const READ = ["info", "activity"] as const;
-
-/** The title on a computer, whether the sidebar shows or not. */
-export function SessionTitle() {
-	const narrow = useNarrowViewport();
-	const shown = useShownWorkspace();
-	const held = useWorkspace(narrow ? undefined : shown, READ);
-	if (held.kind !== "ready") return null;
-	const { info, activity } = held.held.data;
-	if (info.kind !== SessionWorkspace.name || info.name === "") return null;
-	// The session is on the screen, so it is never unread.
-	const row = { attention: activity.attention, summary: activity.summary, marks: {} };
-	const status = markOf(row);
-	return (
-		<TitleBarTitle
-			icon={status === "idle" ? undefined : <SessionMark reason={reasonOf(row)} status={status} />}
-			title={<span data-session-title="">{info.name}</span>}
-		/>
-	);
-}
 
 /** Whether the window has the focus, following it. */
 function useFocused(): boolean {
@@ -77,10 +53,6 @@ function useAsksHere(session: WorkspaceId | undefined): boolean {
 
 const NAME = ["info", "activity"] as const;
 
-/**
- * The browser tab's title: "Pi Roam", after the shown session's name if there is one, after "🔔 " while the session
- * asks you something or finished while the window had no focus (bell.ts). Pi Roam itself never changes it.
- */
 export function TabTitle() {
 	const shown = useShownWorkspace();
 	const held = useWorkspace(shown, NAME);
@@ -105,10 +77,4 @@ export function TabTitle() {
 		document.title = title;
 	}, [title]);
 	return null;
-}
-
-/** Pi Roam's own title: a session's only on a phone, so a computer's bar has one. */
-export function ScreenTitle({ shows, BuiltIn }: CodingScreenTitleProps) {
-	const narrow = useNarrowViewport();
-	return shows.kind === "session" && !narrow ? null : <BuiltIn shows={shows} />;
 }

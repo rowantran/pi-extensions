@@ -634,8 +634,14 @@ session name, in the theme's `customMessageLabel` color.
 folders that `chord.plugins` in `package.json` names, and Pi loads the extensions that `pi.extensions` names, so neither
 loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` and `session-name/`.
 
-- [`roam/personal`](roam/personal/README.md): the 400K context window, the terminal look and footer,
-  automatic session titles, notifications, the tab's bell, links in Firefox.
+- [`roam/bell`](roam/bell/README.md): the tab's bell and title.
+- [`roam/context-window`](roam/context-window/README.md): the 400K context window.
+- [`roam/firefox-links`](roam/firefox-links/README.md): links in Firefox from Chrome's app.
+- [`roam/look`](roam/look/README.md): the terminal look and footer.
+- [`roam/notifications`](roam/notifications/README.md): desktop notifications for finished sessions.
+- [`roam/paste-sign-in`](roam/paste-sign-in/README.md): a sign-in link field on the signed-out page.
+- [`roam/session-keys`](roam/session-keys/README.md): Previous session and Next session commands.
+- [`roam/session-naming`](roam/session-naming/README.md): automatic session titles.
 - [`roam/slack`](roam/slack/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
 
 Name the repository in `~/.config/pi/server/default/pi.json`:

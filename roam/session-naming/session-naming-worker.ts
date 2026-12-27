@@ -42,7 +42,7 @@ import {
 } from "@earendil-works/pi-roam/v1/worker/harness";
 import { ModelProviderCode } from "@earendil-works/pi-roam/v1/worker/providers";
 import { INSTRUCTIONS, normalizeTitle, readConfig, type Said, textOf, titleContext } from "../../session-name/title.ts";
-import { personalPlugin } from "./plugin.ts";
+import { sessionNamingPlugin } from "./plugin.ts";
 import { checked, isAutomatic, isDue, type Naming, UNNAMED } from "./session-naming.ts";
 
 /** The CLI's own file, so one setting holds for both. */
@@ -56,7 +56,7 @@ const PAGE = 200;
 
 /** A fork is a conversation of its own and starts unnamed. */
 const NamingDoc = defineDoc<Naming>({
-	kind: personalPlugin.id("session-naming"),
+	kind: sessionNamingPlugin.id("session-naming"),
 	version: 1,
 	scope: "conversation",
 	history: "latest",
@@ -69,7 +69,7 @@ const NamingDoc = defineDoc<Naming>({
 type Ask = (prompt: string, model: string | undefined, models: Models, ctx: Ctx<PiRoamPrincipal>) => Promise<string>;
 
 export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
-	contribute(host, personalPlugin.id("session-naming"), (self) => {
+	contribute(host, sessionNamingPlugin.id("session-naming"), (self) => {
 		const runtime = self.registry(WorkerRuntime);
 		const harness = self.registry(SessionHarness);
 		const settings = self.registry(SessionSettings);
@@ -130,7 +130,7 @@ export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
 
 		self.contribute(HarnessPlugins, [
 			defineExtension({
-				name: personalPlugin.id("session-naming"),
+				name: sessionNamingPlugin.id("session-naming"),
 				hooks: [
 					hook(GenerationTask, {
 						onRunEnd: async (_end, api) => {
@@ -145,7 +145,7 @@ export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
 									withAbortSignal(AbortSignal.timeout(TITLE_MS), BACKGROUND_CONTEXT),
 								);
 							} catch (error) {
-								if (!open.closing) reportError("rowan.personal: naming a session", error, BACKGROUND_CONTEXT);
+								if (!open.closing) reportError("rowan.session-naming: naming a session", error, BACKGROUND_CONTEXT);
 							} finally {
 								naming = false;
 							}

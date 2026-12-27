@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.bell",
+	"version": "0.1.0",
+	"title": "Tab bell",
+	"description": "A bell in the browser tab's title when a session asks something or finishes while the window is in the background."
+}

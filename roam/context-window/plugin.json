@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.context-window",
+	"version": "0.1.0",
+	"title": "Context window",
+	"description": "A 400K context window for Claude, GPT and Gemini Neon models of the Isara provider."
+}
