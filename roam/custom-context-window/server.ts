@@ -1,11 +1,11 @@
 // Gives the Isara plugin's models the CLI extension's 400K context window (context-window.ts), through that plugin's
-// ModelAdjustments registry, and serves the server side of the configurable providers' override sync (model-windows.ts).
+// ModelAdjustments registry, and serves the server side of the configurable providers' override sync (provider-override-sync.ts).
 
 import { type Api, allow, constant, defineFacet, type Model, plugin } from "@earendil-works/pi-roam/v1";
 import { ServerRuntime } from "@earendil-works/pi-roam/v1/server";
 import { withWindow } from "./context-window.ts";
-import { ModelWindows, ModelWindowSync } from "./contract.ts";
-import { syncModelWindows } from "./model-windows.ts";
+import { ModelWindows, ModelWindowSync } from "./override-sync-contract.ts";
+import { syncModelWindows } from "./provider-override-sync.ts";
 
 type ModelAdjustment = (model: Model<Api>) => Model<Api>;
 

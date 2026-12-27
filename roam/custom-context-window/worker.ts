@@ -5,7 +5,7 @@ import { defineFacet } from "@earendil-works/pi-roam/v1";
 import { ModelProvider } from "@earendil-works/pi-roam/v1/providers";
 import { hold } from "@earendil-works/pi-roam/v1/worker";
 import { thingHarness } from "@earendil-works/pi-roam/v1/worker/harness";
-import { ModelWindows } from "./contract.ts";
+import { ModelWindows } from "./override-sync-contract.ts";
 
 export default defineFacet((_host, self) => {
 	thingHarness(self, ModelProvider, () => ({
