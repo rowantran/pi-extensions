@@ -6,12 +6,12 @@ import { useCommand, useLinks, useMessages, useSelection } from "@earendil-works
 import { markOf } from "@earendil-works/pi-roam/v1/web/sessions";
 import { useEffect, useRef } from "react";
 import { RecentSessions } from "./contract.ts";
-import { finished, type Status } from "./finished.ts";
+import { finished, type Status } from "../shared/finished.ts";
 import { messages } from "./messages.ts";
-import { personalPlugin } from "./plugin.ts";
+import { desktopNotificationsPlugin } from "./plugin.ts";
 
 export const TurnOn = {
-	id: personalPlugin.id("turn-on-notifications"),
+	id: desktopNotificationsPlugin.id("turn-on-notifications"),
 	title: messages.message("turnOn"),
 };
 

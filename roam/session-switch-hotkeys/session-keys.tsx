@@ -5,18 +5,18 @@
 import type { WorkspaceId } from "@earendil-works/pi-roam/v1";
 import { useCommand, useLinks } from "@earendil-works/pi-roam/v1/web";
 import { messages } from "./messages.ts";
-import { personalPlugin } from "./plugin.ts";
+import { sessionSwitchHotkeysPlugin } from "./plugin.ts";
 import { neighbour } from "./session-order.ts";
-import { useShownWorkspace } from "./shown-workspace.ts";
+import { useShownWorkspace } from "../shared/shown-workspace.ts";
 
 export const PreviousSession = {
-	id: personalPlugin.id("previous-session"),
+	id: sessionSwitchHotkeysPlugin.id("previous-session"),
 	title: messages.message("previousSession"),
 	repeats: true,
 } as const;
 
 export const NextSession = {
-	id: personalPlugin.id("next-session"),
+	id: sessionSwitchHotkeysPlugin.id("next-session"),
 	title: messages.message("nextSession"),
 	repeats: true,
 } as const;

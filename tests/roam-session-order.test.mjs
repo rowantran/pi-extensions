@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { neighbour } from "../roam/personal/session-order.ts";
+import { neighbour } from "../roam/session-switch-hotkeys/session-order.ts";
 
 test("goes to the session beside the shown one, round the ends", () => {
 	const sessions = ["a", "b", "c"];

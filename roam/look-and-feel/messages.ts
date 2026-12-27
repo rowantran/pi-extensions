@@ -1,12 +1,7 @@
-import { personalPlugin } from "./plugin.ts";
+import { lookAndFeelPlugin } from "./plugin.ts";
 
-export const messages = personalPlugin.messages({
+export const messages = lookAndFeelPlugin.messages({
 	en: {
-		turnOn: "Turn on notifications",
-		finished: "Finished",
-		failed: "Failed",
-		previousSession: "Previous session",
-		nextSession: "Next session",
 		showSidebar: "Show sidebar",
 		someone: "Someone",
 		agent: "Agent",

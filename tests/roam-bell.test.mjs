@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { asksHere, BELL, finishedUnseen, tabTitle } from "../roam/personal/bell.ts";
+import { asksHere, BELL, finishedUnseen, tabTitle } from "../roam/browser-tab-bell/bell.ts";
 
 test("the tab's title has the session, and the bell first while it rings", () => {
 	assert.equal(tabTitle("Fix the bar", false), "Fix the bar -- Pi Roam");

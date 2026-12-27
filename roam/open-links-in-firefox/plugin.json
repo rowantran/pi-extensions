@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.open-links-in-firefox",
+	"version": "0.1.0",
+	"title": "Open links in Firefox",
+	"description": "Open external links in Firefox from Chrome's installed Pi Roam app on a Mac."
+}

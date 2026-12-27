@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { costOf, dollars } from "../roam/personal/cost.ts";
+import { costOf, dollars } from "../roam/look-and-feel/cost.ts";
 
 test("a cost is every model's and tool's in the ledger", () => {
 	const spent = (total) => ({ cost: { total } });

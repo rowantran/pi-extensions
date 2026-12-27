@@ -634,9 +634,15 @@ session name, in the theme's `customMessageLabel` color.
 folders that `chord.plugins` in `package.json` names, and Pi loads the extensions that `pi.extensions` names, so neither
 loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` and `session-name/`.
 
-- [`roam/personal`](roam/personal/README.md): the 400K context window, the terminal look and footer,
-  automatic session titles, notifications, the tab's bell, links in Firefox.
-- [`roam/slack`](roam/slack/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
+- [`roam/auto-session-rename`](roam/auto-session-rename/README.md): automatic session titles.
+- [`roam/browser-tab-bell`](roam/browser-tab-bell/README.md): the browser tab's title and bell.
+- [`roam/custom-context-window`](roam/custom-context-window/README.md): the custom 400K context window.
+- [`roam/desktop-notifications`](roam/desktop-notifications/README.md): desktop notifications for finished sessions.
+- [`roam/look-and-feel`](roam/look-and-feel/README.md): the terminal look and footer.
+- [`roam/open-links-in-firefox`](roam/open-links-in-firefox/README.md): open external links in Firefox from Chrome's app.
+- [`roam/session-switch-hotkeys`](roam/session-switch-hotkeys/README.md): Previous session and Next session commands.
+- [`roam/sign-in-link-field`](roam/sign-in-link-field/README.md): a sign-in link field on the signed-out page.
+- [`roam/slack-bot`](roam/slack-bot/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
 
 Name the repository in `~/.config/pi/server/default/pi.json`:
 

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { clientOf, configValue, returnedBy } from "../roam/slack/oauth.ts";
+import { clientOf, configValue, returnedBy } from "../roam/slack-bot/oauth.ts";
 
 const callback = "http://localhost:19876/callback";
 

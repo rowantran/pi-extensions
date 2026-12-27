@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { firefoxLink, SCHEME, sendsLinksToFirefox } from "../roam/personal/firefox-link.ts";
+import { firefoxLink, SCHEME, sendsLinksToFirefox } from "../roam/open-links-in-firefox/firefox-link.ts";
 
 const ORIGIN = "https://devbox.example.ts.net:8799";
 
