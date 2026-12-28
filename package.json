@@ -24,6 +24,7 @@
   "chord": {
     "plugins": [
       "roam/auto-session-rename",
+      "roam/bash-timeout",
       "roam/browser-tab-bell",
       "roam/custom-context-window",
       "roam/desktop-notifications",

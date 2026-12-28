@@ -641,6 +641,7 @@ folders that `chord.plugins` in `package.json` names, and Pi loads the extension
 loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` and `session-name/`.
 
 - [`roam/auto-session-rename`](roam/auto-session-rename/README.md): automatic session titles.
+- [`roam/bash-timeout`](roam/bash-timeout/README.md): a default and a longest timeout on every `bash` call.
 - [`roam/browser-tab-bell`](roam/browser-tab-bell/README.md): the browser tab's title and bell.
 - [`roam/custom-context-window`](roam/custom-context-window/README.md): the custom 400K context window on every model.
 - [`roam/desktop-notifications`](roam/desktop-notifications/README.md): desktop notifications for finished sessions.
