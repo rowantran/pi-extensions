@@ -11,13 +11,14 @@ import {
 	type FacetHost,
 	type Model,
 	type PiRoamPrincipal,
+	PluginError,
 	reportError,
 	until,
 	withAbortSignal,
 	withTicks,
 } from "@earendil-works/pi-roam/v1";
 import { conversationId, inputAuthor, saidParts } from "@earendil-works/pi-roam/v1/harness";
-import { type ModelId, ModelProvider, SessionModels } from "@earendil-works/pi-roam/v1/providers";
+import { type ModelId, ModelProvider, type RequestAuth, SessionModels } from "@earendil-works/pi-roam/v1/providers";
 import {
 	AssistantEntry,
 	CompactionEntry,
@@ -83,16 +84,17 @@ export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
 				messages: [{ role: "user" as const, content: prompt, timestamp: Date.now() }],
 			};
 			const options = { signal: ctx.abortSignal, cacheRetention: "none" as const };
-			if (ref === undefined) {
+			const sessionModel = async (): Promise<string> => {
 				const main = settings.value?.known === true ? settings.value.main : undefined;
 				const conversation = main && (await harness.value?.durable.conversation(conversationId(main), ctx));
 				const own = conversation && (await conversation.agent(ctx)).model;
 				const model = own && models.getModel(own.provider, own.modelId);
 				if (!model) throw new Error("the session has no model");
 				return answerOf(await models.completeSimple(model, context, options));
-			}
-			// `models` has only the models the session's conversations run on, so another one is asked through its provider.
+			};
+			if (ref === undefined) return sessionModel();
 			const slash = ref.indexOf("/");
+			const modelId = ref.slice(slash + 1) as ModelId;
 			const slot = interfaceSlot(ModelProvider.name, "providers");
 			// The slot holds the things held as this interface.
 			const providers = (held.value?.things.get(slot) ?? []) as readonly unknown[] as readonly InterfaceHeld<
@@ -101,8 +103,19 @@ export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
 			const provider = providers.findLast(({ ref: { info } }) => info.value.providerType === ref.slice(0, slash));
 			const requests = provider && code.value.get(provider.kind)?.value;
 			const authorize = provider?.ref.authorize;
-			if (provider === undefined || authorize === undefined || requests === undefined)
-				throw new Error(`the naming model's provider is not available: ${ref}`);
+			// A configured provider needs its model's definition revision to authorize a request, which the worker API
+			// does not give plugins. Use a session model that is already loaded, or fall back to the conversation's own.
+			if (provider === undefined || authorize === undefined || requests === undefined) return sessionModel();
+			const inUse = models.getModel(provider.thing, modelId);
+			if (inUse !== undefined) return answerOf(await models.completeSimple(inUse, context, options));
+			let granted: RequestAuth;
+			try {
+				granted = await authorize({}, ctx);
+			} catch (error) {
+				if (error instanceof PluginError && error.code === "pi.providers.needs-model") return sessionModel();
+				throw error;
+			}
+			const { auth, env } = granted;
 			const offered = withTicks(
 				await ctx.get(SessionModels, { workspace: runtime.value.session, agents: "own" }),
 				"worker",
@@ -110,11 +123,7 @@ export function serveSessionNaming(host: FacetHost<PiRoamPrincipal>): void {
 			if (offered === undefined) throw new Error("the session's models are not readable here");
 			// Until then every model is refused as not offered.
 			await until(offered.complete, (complete) => complete, ctx);
-			const model = (await offered.definition(
-				{ provider: provider.thing, model: ref.slice(slash + 1) as ModelId },
-				ctx,
-			)) as Model<Api>;
-			const { auth, env } = await authorize({}, ctx);
+			const model = (await offered.definition({ provider: provider.thing, model: modelId }, ctx)) as Model<Api>;
 			const made = await requests.load();
 			return answerOf(
 				await made
