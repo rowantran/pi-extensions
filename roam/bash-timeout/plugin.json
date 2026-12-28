@@ -1,0 +1,7 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.bash-timeout",
+	"version": "0.1.0",
+	"title": "Bash timeout",
+	"description": "A default and a longest timeout on every bash call, longer for subagents."
+}
