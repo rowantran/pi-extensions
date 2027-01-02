@@ -1,9 +1,9 @@
 // The composer's footer as the CLI's (its codex-footer.ts), without the session's name, which the sidebar shows:
 //
-//   claude-opus-5-5 high (400k ctx) · 74% left · ⚡ fast ·  rowan-v2-dev · ~/workplace/isara (main)
+//   claude-opus-5-5 high (400k ctx) · 74% left · ⚡ fast ·  ~/workplace/isara (main)
 //   $18.198
 //
-// The model, thinking, context, folder and cost stay Pi Roam's own controls, so each still opens what it opened. Where
+// The machine is not shown: nothing means This device. The model, thinking, context, folder and cost stay Pi Roam's own controls, so each still opens what it opened. Where
 // the CLI words one otherwise, look.css draws those words in its place, from the `--footer-*` variables set here.
 
 import type { SessionId } from "@earendil-works/pi-roam/v1";
@@ -12,7 +12,6 @@ import { ThisDevice } from "@earendil-works/pi-roam/v1/environments";
 import type { MentionWhere } from "@earendil-works/pi-roam/v1/mentions";
 import { ConversationChoice } from "@earendil-works/pi-roam/v1/sessions";
 import { plugin, useHeld, useThings } from "@earendil-works/pi-roam/v1/web";
-import { useMachines } from "@earendil-works/pi-roam/v1/web/environments";
 import { useSessionModels } from "@earendil-works/pi-roam/v1/web/providers";
 import { useConversationLocation } from "@earendil-works/pi-roam/v1/web/sessions";
 import type { ComposerFooterViewProps } from "@earendil-works/pi-roam/v1/web/transcript";
@@ -57,14 +56,11 @@ function Lines({
 
 	const at = useConversationLocation(session, conversation);
 	const where = at.kind === "ready" ? at.chosen : null;
-	const machines = useMachines(session);
 	const devices = useThings(session, { kind: ThisDevice });
 	const here = devices.kind === "ready" && where !== null && devices.rows[0]?.thing === String(where.machine);
 	// Only this machine's files are the server's to read.
-	const facts = useHeld(FolderFacts, here ? { folder: where.folder } : undefined, ["branch", "host"]);
-	const { branch, host } = facts.kind === "ready" ? facts.held.data : { branch: "", host: undefined };
-	const machine =
-		here || machines.kind !== "ready" ? host : machines.rows.find((row) => row.machine === where?.machine)?.name;
+	const facts = useHeld(FolderFacts, here ? { folder: where.folder } : undefined, ["branch"]);
+	const branch = facts.kind === "ready" ? facts.held.data.branch : "";
 
 	const spending = useHeld(SessionCost, { session, conversation }, ["cost"]);
 	const cost = spending.kind === "ready" ? spending.held.data.cost : undefined;
@@ -85,14 +81,6 @@ function Lines({
 			<span data-segment="fast">
 				<FastModeMark where={{ workspace: session, session, conversation }} />
 			</span>
-			{machine === undefined ? null : (
-				<span data-segment="machine">
-					<span aria-hidden data-machine-badge="">
-						{"\uEB3A "}
-					</span>
-					{machine}
-				</span>
-			)}
 			<span data-segment="where">
 				{cloneElement(location, { look: "line" })}
 				{branch === "" ? null : <span data-terminal-branch="">({branch})</span>}

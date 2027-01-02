@@ -476,17 +476,6 @@ article[data-transcript-user] > [class*="rows_bubble"]:has(> * > [data-subagent-
 	display: none;
 }
 
-[data-segment="machine"] {
-	color: var(--terminal-machine);
-}
-
-/* A Nerd Font's glyph: a phone has no such font. */
-@media not (pointer: fine) {
-	[data-machine-badge] {
-		display: none;
-	}
-}
-
 [data-terminal-footer] [data-segment="where"],
 [data-terminal-footer] [data-segment="where"] * {
 	color: var(--terminal-success);

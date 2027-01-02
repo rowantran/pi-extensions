@@ -18,6 +18,12 @@ export function plain<T>(value: T): T {
 	return JSON.parse(JSON.stringify(value)) as T;
 }
 
+/** The sandbox thing's name: "Sandbox (<project>)", or "Sandbox" when the project has no name. */
+export function sandboxName(project: string): string {
+	const name = Array.from(project.replace(/\s+/g, " ").trim()).slice(0, 100).join("");
+	return name === "" ? "Sandbox" : `Sandbox (${name})`;
+}
+
 /** Patch fields that are not `undefined`. */
 function defined<T extends Record<string, unknown>>(patch: T): Partial<T> {
 	return Object.fromEntries(Object.entries(patch).filter(([, value]) => value !== undefined)) as Partial<T>;
