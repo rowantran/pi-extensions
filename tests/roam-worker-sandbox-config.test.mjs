@@ -8,6 +8,7 @@ import {
 	mergedMounts,
 	plain,
 	sameVmSettings,
+	sandboxName,
 	wantedVmSettings,
 	withEnableInput,
 } from "../roam/worker-sandbox/config.ts";
@@ -118,6 +119,14 @@ test("VM settings comparison checks mounts, hosts, resources, and idle time", ()
 		),
 		false,
 	);
+});
+
+test("a sandbox thing is named after its project", () => {
+	assert.equal(sandboxName("yummy"), "Sandbox (yummy)");
+	assert.equal(sandboxName("  worker   sandbox\n"), "Sandbox (worker sandbox)");
+	assert.equal(sandboxName(""), "Sandbox");
+	assert.equal(sandboxName("   "), "Sandbox");
+	assert.equal(Array.from(sandboxName("x".repeat(200))).length, "Sandbox (".length + 100 + 1);
 });
 
 test("plain makes a JSON copy of Chord arguments", () => {
