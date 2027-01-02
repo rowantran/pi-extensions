@@ -33,7 +33,8 @@
       "roam/open-links-in-firefox",
       "roam/session-switch-hotkeys",
       "roam/sign-in-link-field",
-      "roam/slack-bot"
+      "roam/slack-bot",
+      "roam/worker-sandbox"
     ]
   },
   "peerDependencies": {
