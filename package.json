@@ -19,6 +19,7 @@
   },
   "dependencies": {
     "@parallel-web/pi-extension": "1.2.0",
+    "badlogic-gondolin": "github:badlogic/pi-roam-gondolin#732c51a5337031f853ba76f4b0ff8acfe4819253",
     "proper-lockfile": "4.1.2"
   },
   "chord": {
@@ -46,5 +47,11 @@
     "@earendil-works/pi-roam": {
       "optional": true
     }
+  },
+  "devDependencies": {
+    "@earendil-works/pi-ai": "0.99.2",
+    "@earendil-works/pi-coding-agent": "0.99.2",
+    "@earendil-works/pi-tui": "0.99.2",
+    "typebox": "1.3.27"
   }
 }
