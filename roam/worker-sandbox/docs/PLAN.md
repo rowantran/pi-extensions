@@ -28,7 +28,7 @@ What it lacks: a project's machine is fixed when the project is made (in its fix
 
 ## Addon design
 
-New plugin in https://github.com/rowantran/pi-extensions, under `roam/worker-sandbox/` (name `rowan.worker-sandbox`). It depends on `badlogic-gondolin` (pinned in `package.json`; `.npmrc` allows the git dependency) for its contract (`Sandbox`, `SandboxSettings`, `Mount`) and requires the `badlogic.gondolin` plugin to be installed and on.
+New plugin in https://github.com/rowantran/pi-extensions, under `roam/worker-sandbox/` (name `rowan.worker-sandbox`). It depends on `badlogic-gondolin` (pinned in `package.json`; allowing git dependencies in npm, `npm config set allow-git root`, because Pi Roam refuses a source `.npmrc`) for its contract (`Sandbox`, `SandboxSettings`, `Mount`) and requires the `badlogic.gondolin` plugin to be installed and on.
 
 - **Settings:** an addon config at Global (`Sandbox defaults`: default mounts read-only and read-write, allowed hosts, memory, CPU, disk, idle minutes) and a config at each project (`Project sandbox`: extra mounts and overrides), each with a Settings face.
 - **Enable:** the "Sandbox this project" action on the project sandbox settings makes one Gondolin sandbox at the project place, with the project folder mounted read-write at the same guest path (or a chosen guest path), plus project extras and global defaults. It copies hosts and resource settings.
