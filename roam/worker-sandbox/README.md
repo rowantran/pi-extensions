@@ -4,7 +4,7 @@ Gives each Pi Roam project its own Gondolin micro-VM. The project's folder is mo
 
 ## Use
 
-1. Install the [Gondolin plugin](https://github.com/badlogic/pi-roam-gondolin) (`badlogic.gondolin`) in Pi Roam and turn it on. This repository's `package.json` depends on `badlogic-gondolin` for its contract; run `npm install --ignore-scripts` here if needed (`.npmrc` allows the git dependency).
+1. Install the [Gondolin plugin](https://github.com/badlogic/pi-roam-gondolin) (`badlogic.gondolin`) in Pi Roam and turn it on. This repository's `package.json` depends on `badlogic-gondolin` for its contract. Pi Roam refuses a plugin source with an `.npmrc`, so allow npm to fetch git dependencies on the machine once (`npm config set allow-git root`) before installing this source. For local development, run `npm install --ignore-scripts --legacy-peer-deps --allow-git=root` here.
 2. Open **Global → Settings** and edit **Sandbox defaults** to choose folders linked into every project sandbox, allowed hosts, memory, processors, disk size and idle minutes.
 3. Open a project and add a **Project sandbox** configuration thing. Its Settings face shows extra folders linked only into that project, optional overrides for hosts and resources, and the button **Sandbox this project**.
 4. New sessions in the project start on the sandbox machine and in the chosen guest folder. Existing sessions stay on their current machine. **Turn sandbox off** moves the project's Session defaults back to This device and the project's host folder.
