@@ -10,6 +10,8 @@ import {
 	sameVmSettings,
 	wantedVmSettings,
 	withEnableInput,
+	withWorktreeSkill,
+	GUEST_WORKTREE_SKILL,
 } from "../roam/worker-sandbox/config.ts";
 
 const defaults = {
@@ -118,6 +120,18 @@ test("VM settings comparison checks mounts, hosts, resources, and idle time", ()
 		),
 		false,
 	);
+});
+
+test("the worktree skill is a read-only mount in the guest's user skills folder", () => {
+	const wanted = wantedVmSettings({ ...empty, hostFolder: "/project", guestFolder: "/project" }, defaults);
+	const withSkill = withWorktreeSkill(wanted, "/home/me/.local/share/rowan.worker-sandbox/skills/worktrees");
+	assert.equal(withSkill.mounts.length, wanted.mounts.length + 1);
+	assert.deepEqual(withSkill.mounts.at(-1), {
+		host: "/home/me/.local/share/rowan.worker-sandbox/skills/worktrees",
+		guest: GUEST_WORKTREE_SKILL,
+		writable: false,
+	});
+	assert.equal(GUEST_WORKTREE_SKILL, "/root/.config/pi/skills/worktrees");
 });
 
 test("plain makes a JSON copy of Chord arguments", () => {

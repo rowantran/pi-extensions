@@ -9,12 +9,13 @@ import {
 	type WorkspaceId,
 } from "@earendil-works/pi-roam/v1";
 import type { ProjectSandboxState } from "./contract.ts";
-import { messageOf, wantedVmSettings } from "./config.ts";
+import { messageOf, wantedVmSettings, withWorktreeSkill } from "./config.ts";
 import { thisDevice } from "./permissions.ts";
 import { readDefaults } from "./defaults.ts";
 import { messages } from "./messages.ts";
 import { ensureSandbox } from "./gondolin.ts";
 import { moveProjectToSandbox, projectFolderOnDevice, restoreProjectLocation } from "./session-defaults.ts";
+import { prepareWorktreeSkill } from "./worktree-skill.ts";
 
 export interface ProjectTarget {
 	workspace: WorkspaceId;
@@ -77,7 +78,7 @@ async function applySandbox(
 	progress.hostFolder = hostFolder;
 	progress.guestFolder = guestFolder;
 
-	const wanted = wantedVmSettings(progress, defaults);
+	const wanted = withWorktreeSkill(wantedVmSettings(progress, defaults), await prepareWorktreeSkill());
 	progress.sandbox = await ensureSandbox(ctx, workspace, progress.sandbox, wanted);
 	await moveProjectToSandbox(ctx, workspace, progress.sandbox, guestFolder);
 	return { ...progress, enabled: true, problem: null };

@@ -9,6 +9,8 @@ Gives each Pi Roam project its own Gondolin micro-VM. The project's folder is mo
 3. Open a project and add a **Project sandbox** configuration thing. Its Settings face shows extra folders linked only into that project, optional overrides for hosts and resources, and the button **Sandbox this project**.
 4. New sessions in the project start on the sandbox machine and in the chosen guest folder. Existing sessions stay on their current machine. **Turn sandbox off** moves the project's Session defaults back to This device and the project's host folder.
 
+Every project sandbox also gets the `worktrees-in-sandbox` skill as a user skill in the guest (`~/.config/pi/skills/worktrees`), so its sessions keep Git worktrees under the project checkout where the host can see them. The skill is copied from this plugin's `skills/worktrees/` to `~/.local/share/rowan.worker-sandbox/skills/worktrees` on This device (or under `$XDG_DATA_HOME`) and linked in read-only.
+
 The first sandbox start downloads Gondolin's image (about 300 MB), and the VM backend needs KVM (`/dev/kvm`) on Linux.
 
 ## Limits

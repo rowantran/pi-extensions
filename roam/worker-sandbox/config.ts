@@ -60,6 +60,14 @@ export function mergedMounts(state: ProjectSandboxState, defaults: SandboxDefaul
 	];
 }
 
+/** The guest's folder of the worktree skill, under the guest's user skills (`~/.config/pi/skills`). */
+export const GUEST_WORKTREE_SKILL = "/root/.config/pi/skills/worktrees";
+
+/** Add the read-only worktree skill mount to a sandbox's settings. */
+export function withWorktreeSkill(settings: VmSettings, hostFolder: string): VmSettings {
+	return { ...settings, mounts: [...settings.mounts, { host: hostFolder, guest: GUEST_WORKTREE_SKILL, writable: false }] };
+}
+
 /** The complete VM settings a project wants: its overrides, then the global defaults. */
 export function wantedVmSettings(state: ProjectSandboxState, defaults: SandboxDefaults): VmSettings {
 	return {

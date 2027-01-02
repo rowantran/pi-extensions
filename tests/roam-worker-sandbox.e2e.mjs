@@ -25,6 +25,8 @@ import { owner, testServer, within } from "@earendil-works/pi-roam/v1/testing";
 import { Sandbox } from "badlogic-gondolin/contract";
 import { SecretDrafts } from "../node_modules/badlogic-gondolin/own.ts";
 import { DefaultsKind, ProjectConfigKind } from "../roam/worker-sandbox/contract.ts";
+import { GUEST_WORKTREE_SKILL } from "../roam/worker-sandbox/config.ts";
+import { worktreeSkillHost } from "../roam/worker-sandbox/worktree-skill.ts";
 
 /** Whether this machine runs VMs (krun needs /dev/kvm read and write). */
 function runsVms() {
@@ -46,6 +48,11 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 	const extraFolder = await mkdtemp(join(tmpdir(), "worker-sandbox-extra-"));
 	const extra2Folder = await mkdtemp(join(tmpdir(), "worker-sandbox-extra2-"));
 	const outsideFolder = await mkdtemp(join(tmpdir(), "worker-sandbox-outside-"));
+	const dataFolder = await mkdtemp(join(tmpdir(), "worker-sandbox-data-"));
+	const previousDataHome = process.env.XDG_DATA_HOME;
+	process.env.XDG_DATA_HOME = dataFolder;
+	const skillFolder = worktreeSkillHost();
+	const skillMount = { host: skillFolder, guest: GUEST_WORKTREE_SKILL, writable: false };
 	let srv;
 	try {
 		srv = await testServer(
@@ -156,6 +163,7 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 			[
 				{ host: projectFolder, guest: "/workspace/app", writable: true },
 				{ host: extraFolder, guest: "/extra", writable: false },
+				skillMount,
 			],
 		);
 		assert.deepEqual(await locationOf(), {
@@ -188,6 +196,7 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 			assert.ok(host !== undefined);
 			const mounted = await host.env.readTextFile("/workspace/app/project.txt", ctx);
 			const outsideRead = await host.env.readTextFile(outsideFile, ctx);
+			const skill = await host.env.readTextFile(`${GUEST_WORKTREE_SKILL}/SKILL.md`, ctx);
 			const mounts = await host.env.readTextFile("/proc/mounts", ctx);
 			const scannedLines = [];
 			const scan = await host.env.exec(
@@ -214,11 +223,13 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 			// Guest writes to these paths may create files in the guest's own filesystem, but must not touch the host.
 			await host.env.writeFile(outsideFile, "tampered\n", ctx);
 			await host.env.writeFile(outsideNew, "tampered\n", ctx);
-			return { mounted, outsideRead, mounts, scan, scannedLines };
+			return { mounted, outsideRead, skill, mounts, scan, scannedLines };
 		}, context);
 		assert.ok(checked.mounted.ok);
 		assert.equal(checked.mounted.value, "project-shared\n");
 		assert.equal(checked.outsideRead.ok, false, "an unmounted host file is not readable in the guest");
+		assert.ok(checked.skill.ok);
+		assert.match(checked.skill.value, /name: worktrees-in-sandbox/);
 		assert.ok(checked.mounts.ok);
 		const guestMounts = checked.mounts.value
 			.trim()
@@ -226,7 +237,7 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 			.map((line) => line.trim().split(/\s+/))
 			.filter((parts) => parts[2] === "virtiofs")
 			.map((parts) => parts[1]);
-		const expectedGuestMounts = ["/workspace/app", "/extra"];
+		const expectedGuestMounts = ["/workspace/app", "/extra", GUEST_WORKTREE_SKILL];
 		const gondolinInternalMounts = new Set(["/data", "/etc/gondolin", "/etc/gondolin/mitm", "/opt/pi-roam"]);
 		for (const target of expectedGuestMounts) {
 			assert.ok(guestMounts.includes(target), `guest mount ${target} is visible in /proc/mounts`);
@@ -283,6 +294,7 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 			[
 				{ host: projectFolder, guest: "/workspace/app", writable: true },
 				{ host: extra2Folder, guest: "/extra2", writable: true },
+				skillMount,
 			],
 		);
 		assert.deepEqual(
@@ -306,6 +318,7 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 				{ host: projectFolder, guest: "/workspace/app", writable: true },
 				{ host: projectFolder, guest: "/ro", writable: false },
 				{ host: extra2Folder, guest: "/extra2", writable: true },
+				skillMount,
 			],
 		);
 		assert.deepEqual(
@@ -347,5 +360,8 @@ test("a project sandbox merges folders, moves the project, syncs and preserves s
 		await rm(extraFolder, { recursive: true, force: true });
 		await rm(extra2Folder, { recursive: true, force: true });
 		await rm(outsideFolder, { recursive: true, force: true });
+		await rm(dataFolder, { recursive: true, force: true });
+		if (previousDataHome === undefined) delete process.env.XDG_DATA_HOME;
+		else process.env.XDG_DATA_HOME = previousDataHome;
 	}
 });
