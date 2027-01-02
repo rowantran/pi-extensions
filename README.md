@@ -650,6 +650,7 @@ loads the other's. They share plain code such as `slack-bot/`, `slack-watch/` an
 - [`roam/session-switch-hotkeys`](roam/session-switch-hotkeys/README.md): Previous session and Next session commands.
 - [`roam/sign-in-link-field`](roam/sign-in-link-field/README.md): a sign-in link field on the signed-out page.
 - [`roam/slack-bot`](roam/slack-bot/README.md): the Slack bot's tools, thread watches and the Slack MCP sign-in.
+- [`roam/worker-sandbox`](roam/worker-sandbox/README.md): a Gondolin micro-VM per project, with global and per-project folder, host and resource settings.
 
 Name the repository in `~/.config/pi/server/default/pi.json`:
 
