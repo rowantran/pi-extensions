@@ -1,0 +1,10 @@
+{
+	"$schema": "https://pi.dev/schemas/pi-roam-plugin.schema.json",
+	"name": "rowan.worker-sandbox",
+	"version": "0.1.0",
+	"title": "Project sandboxes",
+	"description": "A Gondolin micro-VM for each project: the project folder read-write, extra folders from project and global defaults, and sessions that start in the VM.",
+	"requires": [
+		"badlogic.gondolin"
+	]
+}
